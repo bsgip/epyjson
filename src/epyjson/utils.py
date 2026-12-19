@@ -787,12 +787,15 @@ def make_single_phased(netw: EJson) -> EJson:
     v_mult = s3 if netw.properties['voltage_type'] == 'lg' else 1.0
     netw.properties['voltage_type'] = 'lg'
 
+    # TODO: scale b_chg for lines with fewer than three phases (by nph / 3, as z is scaled by 3 / nph), and handle lines
+    # specified as matrices (z_matrix and y_shunt_matrix), which currently fail here.
     for line in lines:
         cons = list(netw.connections_from(line['id']))
         assert len(cons) == 2
         nph = len([x for x in cons[0].con['phs'] if x.lower() not in 'ng'])
         line['z'] = [x * 3 / nph for x in line['z']]
         line['z0'] = line['z']
+        line.pop('b0_chg', None)  # Defaults to b_chg, consistent with z0 -> z.
         try:
             line['i_max'] *= s3
         except KeyError:
@@ -810,8 +813,17 @@ def make_single_phased(netw: EJson) -> EJson:
         inf['v_setpoint'] *= v_mult
 
     for load in loads:
+        if 's' in load:
+            load['s'] = [c2a(sum((a2c(x) for x in load['s'])))]
+        if 'y' in load:
+            # Equivalent admittance at the line to line voltage, giving the same total power.
+            y_tot = sum((a2c(x) for x in load['y']))
+            load['y'] = [c2a(y_tot if load['wiring'] == 'delta' else y_tot / 3.0)]
+        if 'i' in load:
+            # Equivalent current at the line to line voltage, giving the same total power (|v| i per phase).
+            i_tot = sum((a2c(x) for x in load['i']))
+            load['i'] = [c2a(i_tot if load['wiring'] == 'delta' else i_tot / s3)]
         load['wiring'] = 'wye'  # i.e. in this case, equivalent of a single line to ground.
-        load['s'] = [c2a(sum((a2c(x) for x in load['s'])))]
 
     for tx in txs:
         vg = tx['vector_group']
@@ -839,6 +851,9 @@ def scale_loads(netw: EJson, factor: complex) -> EJson:
     '''
     Scale network loads by a complex factor.
 
+    The constant power (s), constant admittance (y) and constant current (i) components are all scaled, so that the
+    power they draw is multiplied by factor.
+
     Args:
         netw: e-JSON object
         factor: scaling factor
@@ -848,7 +863,14 @@ def scale_loads(netw: EJson, factor: complex) -> EJson:
     '''
 
     for load in netw.components('Load'):
-        load['s'] = [c2a(factor * a2c(x)) for x in load['s']]
+        if 's' in load:
+            load['s'] = [c2a(factor * a2c(x)) for x in load['s']]
+        if 'y' in load:
+            # The power drawn by an admittance y is |v|^2 conj(y), so scale y by conj(factor).
+            load['y'] = [c2a(factor.conjugate() * a2c(x)) for x in load['y']]
+        if 'i' in load:
+            # The power drawn by a constant current i is |v| i, so scale i by factor.
+            load['i'] = [c2a(factor * a2c(x)) for x in load['i']]
 
     return netw
 
@@ -856,6 +878,9 @@ def scale_loads(netw: EJson, factor: complex) -> EJson:
 def set_balanced_loads(netw: EJson, tot_load: complex) -> EJson:
     '''
     Set all loads to a balanced constant load.
+
+    Applies to loads with a constant power (s) component; constant admittance (y) and constant current (i) components
+    are left unchanged.
 
     Args:
         netw: e-JSON network
@@ -866,8 +891,9 @@ def set_balanced_loads(netw: EJson, tot_load: complex) -> EJson:
     '''
 
     for load in netw.components('Load'):
-        n = len(load['s'])
-        load['s'] = [c2a(tot_load / n)] * n
+        if 's' in load:
+            n = len(load['s'])
+            load['s'] = [c2a(tot_load / n)] * n
 
     return netw
 

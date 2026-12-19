@@ -208,3 +208,72 @@ def test_audit():
     aud = epj.audit(netw)
     for section in aud.values():
         assert len(section['problems']) == 0, f'Problems: {section["problems"]}'
+
+
+def _netw_with_zip_loads():
+    ''' A network with a wye load with s, y and i components, a delta load with y and i components, and a capacitor with
+    y components only.'''
+    abcn = ['A', 'B', 'C', 'N']
+    return epj.EJson({
+        'ejson_version': '1.0.0', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': abcn, 'v_base': 230.0},
+            {'id': 'ld_wye', 'type': 'Load', 'cons': [{'node': 'nd1', 'phs': abcn}], 'wiring': 'wye',
+             's': [[1.0, 0.5], [2.0, 0.5], [3.0, 0.5]], 'y': [[0.1, 0.0], [0.2, 0.0], [0.3, 0.0]],
+             'i': [[0.3, 0.0], [0.3, 0.0], [0.3, 0.0]]},
+            {'id': 'ld_delta', 'type': 'Load', 'cons': [{'node': 'nd1', 'phs': ['A', 'B', 'C']}], 'wiring': 'delta',
+             'y': [[0.1, 0.0], [0.1, 0.0], [0.1, 0.0]], 'i': [[0.2, 0.1], [0.2, 0.1], [0.2, 0.1]]},
+            {'id': 'cap', 'type': 'Load', 'cons': [{'node': 'nd1', 'phs': abcn}], 'wiring': 'wye',
+             'y': [[0.0, 0.03], [0.0, 0.03], [0.0, 0.03]]},
+        ]
+    })
+
+
+def test_loads_with_y_and_i():
+    def close(a, b):
+        return all(abs(complex(*x) - complex(*y)) < 1e-12 for x, y in zip(a, b))
+
+    # set_balanced_loads only sets constant power components; y and i components are unchanged.
+    netw = _netw_with_zip_loads()
+    epj.set_balanced_loads(netw, 12.0 + 3.0j)
+    assert close(netw.component('ld_wye')['s'], [[4.0, 1.0]] * 3)
+    assert close(netw.component('ld_wye')['y'], [[0.1, 0.0], [0.2, 0.0], [0.3, 0.0]])
+    assert close(netw.component('ld_wye')['i'], [[0.3, 0.0]] * 3)
+    assert 's' not in netw.component('cap')
+
+    # scale_loads scales the power drawn by all components: s and i by factor, y by conj(factor).
+    netw = _netw_with_zip_loads()
+    epj.scale_loads(netw, 2.0 + 1.0j)
+    assert close(netw.component('ld_wye')['s'], [[1.5, 2.0], [3.5, 3.0], [5.5, 4.0]])
+    assert close(netw.component('ld_wye')['y'], [[0.2, -0.1], [0.4, -0.2], [0.6, -0.3]])
+    assert close(netw.component('ld_wye')['i'], [[0.6, 0.3]] * 3)
+    assert close(netw.component('cap')['y'], [[0.03, 0.06]] * 3)
+
+    # make_single_phased preserves total power at the line to line voltage: wye y -> sum / 3, delta y -> sum, wye
+    # i -> sum / sqrt(3), delta i -> sum.
+    netw = _netw_with_zip_loads()
+    epj.make_single_phased(netw)
+    assert close(netw.component('ld_wye')['s'], [[6.0, 1.5]])
+    assert close(netw.component('ld_wye')['y'], [[0.2, 0.0]])
+    assert close(netw.component('ld_wye')['i'], [[0.9 / 3 ** 0.5, 0.0]])
+    assert close(netw.component('ld_delta')['y'], [[0.3, 0.0]])
+    assert close(netw.component('ld_delta')['i'], [[0.6, 0.3]])
+    assert close(netw.component('cap')['y'], [[0.0, 0.03]])
+    assert all(x['wiring'] == 'wye' for x in netw.components(ctype='Load'))
+
+
+def test_make_single_phased_b0_chg():
+    # z0 becomes z, so likewise the zero sequence charging susceptance becomes the positive sequence one.
+    abc = ['A', 'B', 'C']
+    netw = epj.EJson({
+        'ejson_version': '1.0.0', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': abc, 'v_base': 230.0},
+            {'id': 'nd2', 'type': 'Node', 'phs': abc, 'v_base': 230.0},
+            {'id': 'ln1', 'type': 'Line', 'length': 1.0, 'z': [0.3, 0.6], 'z0': [0.9, 1.8], 'b_chg': 3e-6,
+             'b0_chg': 1.5e-6, 'cons': [{'node': 'nd1', 'phs': abc}, {'node': 'nd2', 'phs': abc}]},
+        ]
+    })
+    epj.make_single_phased(netw)
+    line = netw.component('ln1')
+    assert line['z0'] == line['z']
+    assert 'b0_chg' not in line
+    assert line['b_chg'] == 3e-6
