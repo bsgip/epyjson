@@ -1668,29 +1668,29 @@ Must be one of:
 
 **Description:** A transformer
 
-| Property                                                              | Pattern | Type             | Deprecated | Definition                                                           | Title/Description                          |
-| --------------------------------------------------------------------- | ------- | ---------------- | ---------- | -------------------------------------------------------------------- | ------------------------------------------ |
-| - [id](#components_items_allOf_i6_then_id )                           | No      | string           | No         | Same as [id](#components_items_allOf_i0_then_id )                    | Component ID                               |
-| - [type](#components_items_allOf_i6_then_type )                       | No      | const            | No         | Same as [type](#components_items_allOf_i0_then_type )                | Element Type                               |
-| - [cons](#components_items_allOf_i6_then_cons )                       | No      | array            | No         | Same as [cons](#components_items_allOf_i4_then_cons )                | Two Connections                            |
-| - [user_data](#components_items_allOf_i6_then_user_data )             | No      | object           | No         | Same as [user_data](#user_data )                                     | User Data                                  |
-| - [in_service](#components_items_allOf_i6_then_in_service )           | No      | boolean          | No         | Same as [in_service](#components_items_allOf_i1_then_in_service )    | In Service Indicator                       |
-| - [vector_group](#components_items_allOf_i6_then_vector_group )       | No      | string           | No         | -                                                                    | -                                          |
-| - [n_winding_pairs](#components_items_allOf_i6_then_n_winding_pairs ) | No      | number           | No         | Same as [v_base](#components_items_allOf_i0_then_v_base )            | A positive number                          |
-| - [is_grounded_p](#components_items_allOf_i6_then_is_grounded_p )     | No      | boolean          | No         | -                                                                    | -                                          |
-| - [is_grounded_s](#components_items_allOf_i6_then_is_grounded_s )     | No      | boolean          | No         | -                                                                    | -                                          |
-| - [nom_turns_ratio](#components_items_allOf_i6_then_nom_turns_ratio ) | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
-| - [v_winding_base](#components_items_allOf_i6_then_v_winding_base )   | No      | array            | No         | In #/$defs/two_positive_number_array                                 | An array containing two positive numbers   |
-| - [z_p](#components_items_allOf_i6_then_z_p )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
-| - [z_s](#components_items_allOf_i6_then_z_s )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
-| - [z0_p](#components_items_allOf_i6_then_z0_p )                       | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
-| - [z0_s](#components_items_allOf_i6_then_z0_s )                       | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
-| - [s_max](#components_items_allOf_i6_then_s_max )                     | No      | number           | No         | -                                                                    | Maximum Apparent Power                     |
-| - [tap_range](#components_items_allOf_i6_then_tap_range )             | No      | array of number  | No         | In #/$defs/two_number_array                                          | Tap Range                                  |
-| - [tap_factor](#components_items_allOf_i6_then_tap_factor )           | No      | number           | No         | -                                                                    | Tap Factor                                 |
-| - [tap_side](#components_items_allOf_i6_then_tap_side )               | No      | enum (of string) | No         | -                                                                    | Tap Side                                   |
-| - [tap_changer](#components_items_allOf_i6_then_tap_changer )         | No      | object           | No         | In #/$defs/tap_changer                                               | Tap Changer for Transformer                |
-| - [taps](#components_items_allOf_i6_then_taps )                       | No      | array of number  | No         | -                                                                    | Tap Settings for Each Winding              |
+| Property                                                              | Pattern | Type             | Deprecated | Definition                                                           | Title/Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| --------------------------------------------------------------------- | ------- | ---------------- | ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| - [id](#components_items_allOf_i6_then_id )                           | No      | string           | No         | Same as [id](#components_items_allOf_i0_then_id )                    | Component ID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| - [type](#components_items_allOf_i6_then_type )                       | No      | const            | No         | Same as [type](#components_items_allOf_i0_then_type )                | Element Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| - [cons](#components_items_allOf_i6_then_cons )                       | No      | array            | No         | Same as [cons](#components_items_allOf_i4_then_cons )                | Two Connections                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| - [user_data](#components_items_allOf_i6_then_user_data )             | No      | object           | No         | Same as [user_data](#user_data )                                     | User Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| - [in_service](#components_items_allOf_i6_then_in_service )           | No      | boolean          | No         | Same as [in_service](#components_items_allOf_i1_then_in_service )    | In Service Indicator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| - [vector_group](#components_items_allOf_i6_then_vector_group )       | No      | string           | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [n_winding_pairs](#components_items_allOf_i6_then_n_winding_pairs ) | No      | number           | No         | Same as [v_base](#components_items_allOf_i0_then_v_base )            | A positive number                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [is_grounded_p](#components_items_allOf_i6_then_is_grounded_p )     | No      | boolean          | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [is_grounded_s](#components_items_allOf_i6_then_is_grounded_s )     | No      | boolean          | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [nom_turns_ratio](#components_items_allOf_i6_then_nom_turns_ratio ) | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| - [v_winding_base](#components_items_allOf_i6_then_v_winding_base )   | No      | array            | No         | In #/$defs/two_positive_number_array                                 | An array containing two positive numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| - [z_p](#components_items_allOf_i6_then_z_p )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each primary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the secondary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the primary is z_p + \|r\|^2 z_s, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero     |
+| - [z_s](#components_items_allOf_i6_then_z_s )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each secondary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the primary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the secondary is z_s + z_p / \|r\|^2, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero |
+| - [z0_p](#components_items_allOf_i6_then_z0_p )                       | No      | array of number  | Deprecated | In #/$defs/complex_number                                            | [Deprecated] This has never been defined, and will be removed in a future version                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [z0_s](#components_items_allOf_i6_then_z0_s )                       | No      | array of number  | Deprecated | In #/$defs/complex_number                                            | [Deprecated] This has never been defined, and will be removed in a future version                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [s_max](#components_items_allOf_i6_then_s_max )                     | No      | number           | No         | -                                                                    | Maximum Apparent Power                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| - [tap_range](#components_items_allOf_i6_then_tap_range )             | No      | array of number  | No         | In #/$defs/two_number_array                                          | Tap Range                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| - [tap_factor](#components_items_allOf_i6_then_tap_factor )           | No      | number           | No         | -                                                                    | Tap Factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| - [tap_side](#components_items_allOf_i6_then_tap_side )               | No      | enum (of string) | No         | -                                                                    | Tap Side                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| - [tap_changer](#components_items_allOf_i6_then_tap_changer )         | No      | object           | No         | In #/$defs/tap_changer                                               | Tap Changer for Transformer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| - [taps](#components_items_allOf_i6_then_taps )                       | No      | array of number  | No         | -                                                                    | Tap Settings for Each Winding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 
 | All of(Requirement)                                |
 | -------------------------------------------------- |
@@ -1891,7 +1891,7 @@ Must be one of:
 | **Required**           | No                                                          |
 | **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
 
-**Description:** Complex number, stored as [<real>, <imag>]
+**Description:** Series (leakage) impedance of each primary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the secondary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the primary is z_p + |r|^2 z_s, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero
 
 ###### <a name="components_items_allOf_i6_then_z_s"></a>5.1.7.1.15. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z_s`
 
@@ -1901,27 +1901,103 @@ Must be one of:
 | **Required**           | No                                                          |
 | **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
 
-**Description:** Complex number, stored as [<real>, <imag>]
+**Description:** Series (leakage) impedance of each secondary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the primary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the secondary is z_s + z_p / |r|^2, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero
 
-###### <a name="components_items_allOf_i6_then_z0_p"></a>5.1.7.1.16. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_p`
+###### <a name="components_items_allOf_i6_then_z0_p"></a>5.1.7.1.16. ~~Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_p`~~
 
-|                        |                                                             |
-| ---------------------- | ----------------------------------------------------------- |
-| **Type**               | `array of number`                                           |
-| **Required**           | No                                                          |
-| **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
+|                |                        |
+| -------------- | ---------------------- |
+| **Type**       | `array of number`      |
+| **Required**   | No                     |
+| **Deprecated** |
+| **Defined in** | #/$defs/complex_number |
 
-**Description:** Complex number, stored as [<real>, <imag>]
+**Description:** [Deprecated] This has never been defined, and will be removed in a future version
 
-###### <a name="components_items_allOf_i6_then_z0_s"></a>5.1.7.1.17. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_s`
+**Example:**
 
-|                        |                                                             |
-| ---------------------- | ----------------------------------------------------------- |
-| **Type**               | `array of number`                                           |
-| **Required**           | No                                                          |
-| **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
+```json
+[
+    4,
+    7
+]
+```
 
-**Description:** Complex number, stored as [<real>, <imag>]
+**Example:**
+
+```json
+[
+    4,
+    7
+]
+```
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 2                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                | Description |
+| -------------------------------------------------------------- | ----------- |
+| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
+
+###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.16.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `number` |
+| **Required** | No       |
+
+###### <a name="components_items_allOf_i6_then_z0_s"></a>5.1.7.1.17. ~~Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_s`~~
+
+|                |                        |
+| -------------- | ---------------------- |
+| **Type**       | `array of number`      |
+| **Required**   | No                     |
+| **Deprecated** |
+| **Defined in** | #/$defs/complex_number |
+
+**Description:** [Deprecated] This has never been defined, and will be removed in a future version
+
+**Example:**
+
+```json
+[
+    4,
+    7
+]
+```
+
+**Example:**
+
+```json
+[
+    4,
+    7
+]
+```
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 2                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                | Description |
+| -------------------------------------------------------------- | ----------- |
+| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
+
+###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.17.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `number` |
+| **Required** | No       |
 
 ###### <a name="components_items_allOf_i6_then_s_max"></a>5.1.7.1.18. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > s_max`
 
@@ -2171,4 +2247,4 @@ Must be one of:
 * "Transformer"
 
 ----------------------------------------------------------------------------------------------------------------------------
-Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-19 at 12:47:39 +1100
+Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-20 at 21:54:14 +1100
