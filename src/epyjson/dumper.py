@@ -2,7 +2,11 @@ import json
 
 
 class CompactJSONEncoder(json.JSONEncoder):
-    """A JSON Encoder that puts small containers on single lines."""
+    """A JSON Encoder that puts small containers on single lines.
+
+    Floats are rounded to float_precision significant figures (default 9), or written at full precision (the shortest
+    representation that reads back exactly) if float_precision is None.
+    """
 
     SINGLE_LINE_TYPES = (int, float, bool, str, list, dict)
     """Acceptable types to put onto a single list line."""
@@ -19,13 +23,14 @@ class CompactJSONEncoder(json.JSONEncoder):
     INDENTATION_WIDTH = 4
     """Number of indentation characters per level."""
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, float_precision=9, **kwargs):
         # using this class without indentation is pointless
         if kwargs.get("indent") is None:
             kwargs["indent"] = self.INDENTATION_WIDTH
 
         super().__init__(*args, **kwargs)
         self.indentation_level = 0
+        self.float_precision = float_precision
 
     def encode(self, o):
         """Encode JSON object *o* with respect to single line lists."""
@@ -49,7 +54,7 @@ class CompactJSONEncoder(json.JSONEncoder):
                 self.indentation_level -= 1
                 return "{\n" + ",\n".join(output) + "\n" + self.indent_str + "}"
         elif isinstance(o, float):  # Use scientific notation for floats, where appropriate
-            return format(o, ".9g")
+            return json.dumps(o) if self.float_precision is None else format(o, f".{self.float_precision}g")
         elif isinstance(o, str):  # escape newlines
             o = o.replace("\n", "\\n")
             return f'"{o}"'
@@ -72,8 +77,10 @@ class CompactJSONEncoder(json.JSONEncoder):
 
 
 def dump_pretty(d, f, **kwargs):
+    """Writes d to f as JSON with CompactJSONEncoder; kwargs include its float_precision (default 9)."""
     return json.dump(d, f, cls=CompactJSONEncoder, **kwargs)
 
 
 def dumps_pretty(d, **kwargs):
+    """Returns d as JSON with CompactJSONEncoder; kwargs include its float_precision (default 9)."""
     return json.dumps(d, cls=CompactJSONEncoder, **kwargs)
