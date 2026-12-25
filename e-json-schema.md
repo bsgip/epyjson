@@ -32,12 +32,12 @@
 **Example:**
 
 ```json
-"1.0.0"
+"2.0.0"
 ```
 
 | Restrictions                      |                                                                                                                                              |
 | --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Must match regular expression** | ```^[0-9]+\.[0-9]+\.[0-9]+$``` [Test](https://regex101.com/?regex=%5E%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%24&testString=%221.0.0%22) |
+| **Must match regular expression** | ```^[0-9]+\.[0-9]+\.[0-9]+$``` [Test](https://regex101.com/?regex=%5E%5B0-9%5D%2B%5C.%5B0-9%5D%2B%5C.%5B0-9%5D%2B%24&testString=%222.0.0%22) |
 
 ## <a name="id"></a>2. Property `e-JSON schema > id`
 
@@ -72,7 +72,7 @@
 | **Type**     | `enum (of string)` |
 | **Required** | Yes                |
 
-**Description:** Voltage type, ll (line to line) or lg (line to ground)
+**Description:** Voltage type, ll (line to line equivalent) or lg (line to ground), for base and setpoint voltages. "ll" is to be precisely interpreted as just the line to ground voltage times sqrt(3).
 
 **Examples:**
 
@@ -155,18 +155,18 @@ Must be one of:
 | **Additional properties** | Not allowed  |
 | **Defined in**            | #/$defs/Node |
 
-**Description:** A network node (bus)
+**Description:** A network node (bus). Its phs lists its conductors, including ground (G...) if anything connected to it is grounded
 
 | Property                                                  | Pattern | Type            | Deprecated | Definition                       | Title/Description |
 | --------------------------------------------------------- | ------- | --------------- | ---------- | -------------------------------- | ----------------- |
 | + [id](#components_items_allOf_i0_then_id )               | No      | string          | No         | In #/$defs/component_id          | Component ID      |
 | + [type](#components_items_allOf_i0_then_type )           | No      | const           | No         | In #/$defs/element_type          | Element Type      |
-| + [phs](#components_items_allOf_i0_then_phs )             | No      | array of string | No         | In #/$defs/phs                   | List of Phases    |
+| + [phs](#components_items_allOf_i0_then_phs )             | No      | array of string | No         | In #/$defs/phs                   | Phases            |
 | - [user_data](#components_items_allOf_i0_then_user_data ) | No      | object          | No         | Same as [user_data](#user_data ) | User Data         |
 | - [v](#components_items_allOf_i0_then_v )                 | No      | array           | No         | In #/$defs/complex_array         | Node Voltage      |
 | + [v_base](#components_items_allOf_i0_then_v_base )       | No      | number          | No         | In #/$defs/positive_number       | Node Base Voltage |
-| - [lat_long](#components_items_allOf_i0_then_lat_long )   | No      | object          | No         | -                                | Node Lat/Long     |
-| - [xy](#components_items_allOf_i0_then_xy )               | No      | object          | No         | -                                | Node Coordinates  |
+| - [lat_long](#components_items_allOf_i0_then_lat_long )   | No      | array of number | No         | In #/$defs/two_number_array      | Node Lat/Long     |
+| - [xy](#components_items_allOf_i0_then_xy )               | No      | array of number | No         | In #/$defs/two_number_array      | Node Coordinates  |
 
 ###### <a name="components_items_allOf_i0_then_id"></a>5.1.1.1.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > id`
 
@@ -194,7 +194,7 @@ Must be one of:
 
 ###### <a name="components_items_allOf_i0_then_phs"></a>5.1.1.1.3. Property `e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > phs`
 
-**Title:** List of Phases
+**Title:** Phases
 
 |                |                   |
 | -------------- | ----------------- |
@@ -202,7 +202,7 @@ Must be one of:
 | **Required**   | Yes               |
 | **Defined in** | #/$defs/phs       |
 
-**Description:** A list of phases
+**Description:** A list of phases. A phase is one of a node's conductors, labelled by a letter giving its role, optionally followed by a number distinguishing conductors with the same role: A, B and C (e.g. A, A1, A2) are phase conductors, with the nominal angles of phases A, B and C; N (e.g. N, N1) is a neutral; and G (e.g. G, G1) is ground. Ground is a single, ideal ground: every G label at every node is the same, common ground, and a number on a G label is electrically irrelevant and would not normally be used but could in principle carry extra semantic meaning. Each phase can only appear once.
 
 **Examples:**
 
@@ -220,11 +220,69 @@ Must be one of:
 ]
 ```
 
+```json
+[
+    "A",
+    "B",
+    "C",
+    "G"
+]
+```
+
+```json
+[
+    "A1",
+    "B1",
+    "C1",
+    "A2",
+    "B2",
+    "C2",
+    "N"
+]
+```
+
+**Examples:**
+
+```json
+[
+    "A"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C",
+    "G"
+]
+```
+
+```json
+[
+    "A1",
+    "B1",
+    "C1",
+    "A2",
+    "B2",
+    "C2",
+    "N"
+]
+```
+
 |                      | Array restrictions |
 | -------------------- | ------------------ |
 | **Min items**        | 1                  |
 | **Max items**        | N/A                |
-| **Items unicity**    | False              |
+| **Items unicity**    | True               |
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
@@ -238,6 +296,10 @@ Must be one of:
 | ------------ | -------- |
 | **Type**     | `string` |
 | **Required** | No       |
+
+| Restrictions                      |                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[ABCNG][0-9]*$``` [Test](https://regex101.com/?regex=%5E%5BABCNG%5D%5B0-9%5D%2A%24) |
 
 ###### <a name="components_items_allOf_i0_then_user_data"></a>5.1.1.1.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > user_data`
 
@@ -262,7 +324,7 @@ Must be one of:
 | **Required**   | No                    |
 | **Defined in** | #/$defs/complex_array |
 
-**Description:** The current voltage in V for each phase, line to line or line to ground according to global voltage_type
+**Description:** The current voltage in V of each phase, relative to ground: one value per entry of phs, including any ground (G...) labels (whose voltage is 0)
 
 **Example:**
 
@@ -362,25 +424,63 @@ Must be one of:
 
 **Title:** Node Lat/Long
 
-|                           |                  |
-| ------------------------- | ---------------- |
-| **Type**                  | `object`         |
-| **Required**              | No               |
-| **Additional properties** | Any type allowed |
+|                |                          |
+| -------------- | ------------------------ |
+| **Type**       | `array of number`        |
+| **Required**   | No                       |
+| **Defined in** | #/$defs/two_number_array |
 
 **Description:** [latitude, longitude]
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 2                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                | Description |
+| -------------------------------------------------------------- | ----------- |
+| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
+
+###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.1.1.7.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `number` |
+| **Required** | No       |
 
 ###### <a name="components_items_allOf_i0_then_xy"></a>5.1.1.1.8. Property `e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > xy`
 
 **Title:** Node Coordinates
 
-|                           |                  |
-| ------------------------- | ---------------- |
-| **Type**                  | `object`         |
-| **Required**              | No               |
-| **Additional properties** | Any type allowed |
+|                |                          |
+| -------------- | ------------------------ |
+| **Type**       | `array of number`        |
+| **Required**   | No                       |
+| **Defined in** | #/$defs/two_number_array |
 
 **Description:** Coordinates [x, y] e.g. for map datum
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 2                  |
+| **Max items**        | 2                  |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                                | Description |
+| -------------------------------------------------------------- | ----------- |
+| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
+
+###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.1.1.8.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `number` |
+| **Required** | No       |
 
 #### <a name="components_items_allOf_i1"></a>5.1.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 1`
 
@@ -401,7 +501,7 @@ Must be one of:
 | **Additional properties** | Not allowed      |
 | **Defined in**            | #/$defs/Infeeder |
 
-**Description:** Network infeeder with constant voltage
+**Description:** Network infeeder with constant voltage. It's wye connected: its connection lists its 2, 3 or 4 terminals, the last being its star point, which must be a neutral (N...) or ground (G...) (see wiring)
 
 | Property                                                    | Pattern | Type           | Deprecated | Definition                                            | Title/Description                     |
 | ----------------------------------------------------------- | ------- | -------------- | ---------- | ----------------------------------------------------- | ------------------------------------- |
@@ -471,9 +571,9 @@ Must be one of:
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                          | Description                                                                                                                  |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Connection](#components_items_allOf_i1_then_cons_items) | A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected |
+| Each item of this array must be                          | Description                                                                                                                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Connection](#components_items_allOf_i1_then_cons_items) | A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used. |
 
 ###### <a name="components_items_allOf_i1_then_cons_items"></a>5.1.2.1.3.1. e-JSON schema > components > e-JSON Component > allOf > item 1 > Infeeder Component > cons > Connection
 
@@ -486,7 +586,7 @@ Must be one of:
 | **Additional properties** | Any type allowed   |
 | **Defined in**            | #/$defs/connection |
 
-**Description:** A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected
+**Description:** A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used.
 
 **Example:**
 
@@ -496,6 +596,7 @@ Must be one of:
         "node": "node_1",
         "phs": [
             "A",
+            "B",
             "C"
         ]
     },
@@ -510,10 +611,10 @@ Must be one of:
 ]
 ```
 
-| Property                                                   | Pattern | Type            | Deprecated | Definition                                          | Title/Description |
-| ---------------------------------------------------------- | ------- | --------------- | ---------- | --------------------------------------------------- | ----------------- |
-| + [node](#components_items_allOf_i1_then_cons_items_node ) | No      | string          | No         | -                                                   | -                 |
-| + [phs](#components_items_allOf_i1_then_cons_items_phs )   | No      | array of string | No         | Same as [phs](#components_items_allOf_i0_then_phs ) | List of Phases    |
+| Property                                                   | Pattern | Type            | Deprecated | Definition     | Title/Description |
+| ---------------------------------------------------------- | ------- | --------------- | ---------- | -------------- | ----------------- |
+| + [node](#components_items_allOf_i1_then_cons_items_node ) | No      | string          | No         | -              | -                 |
+| + [phs](#components_items_allOf_i1_then_cons_items_phs )   | No      | array of string | No         | In #/$defs/phs | Phases            |
 
 ###### <a name="components_items_allOf_i1_then_cons_items_node"></a>5.1.2.1.3.1.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 1 > Infeeder Component > cons > Connection > node`
 
@@ -524,15 +625,104 @@ Must be one of:
 
 ###### <a name="components_items_allOf_i1_then_cons_items_phs"></a>5.1.2.1.3.1.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 1 > Infeeder Component > cons > Connection > phs`
 
-**Title:** List of Phases
+**Title:** Phases
 
-|                        |                                            |
-| ---------------------- | ------------------------------------------ |
-| **Type**               | `array of string`                          |
-| **Required**           | Yes                                        |
-| **Same definition as** | [phs](#components_items_allOf_i0_then_phs) |
+|                |                   |
+| -------------- | ----------------- |
+| **Type**       | `array of string` |
+| **Required**   | Yes               |
+| **Defined in** | #/$defs/phs       |
 
-**Description:** A list of phases
+**Description:** A list of phases for an element terminal. Each phase must match one of the phases in the connected node. The same phase can be used for several terminals (e.g. for parallel conductors).
+
+**Examples:**
+
+```json
+[
+    "A"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C"
+]
+```
+
+```json
+[
+    "B",
+    "A",
+    "C"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C",
+    "G"
+]
+```
+
+**Examples:**
+
+```json
+[
+    "A"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C"
+]
+```
+
+```json
+[
+    "B",
+    "A",
+    "C"
+]
+```
+
+```json
+[
+    "A",
+    "B",
+    "C",
+    "G"
+]
+```
+
+|                      | Array restrictions |
+| -------------------- | ------------------ |
+| **Min items**        | 1                  |
+| **Max items**        | N/A                |
+| **Items unicity**    | False              |
+| **Additional items** | False              |
+| **Tuple validation** | See below          |
+
+| Each item of this array must be                        | Description |
+| ------------------------------------------------------ | ----------- |
+| [phs items](#components_items_allOf_i0_then_phs_items) | -           |
+
+###### <a name="components_items_allOf_i0_then_phs_items"></a>5.1.2.1.3.1.2.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > phs > phs items
+
+|              |          |
+| ------------ | -------- |
+| **Type**     | `string` |
+| **Required** | No       |
+
+| Restrictions                      |                                                                                         |
+| --------------------------------- | --------------------------------------------------------------------------------------- |
+| **Must match regular expression** | ```^[ABCNG][0-9]*$``` [Test](https://regex101.com/?regex=%5E%5BABCNG%5D%5B0-9%5D%2A%24) |
 
 ###### <a name="components_items_allOf_i1_then_user_data"></a>5.1.2.1.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 1 > Infeeder Component > user_data`
 
@@ -570,7 +760,7 @@ Must be one of:
 | **Required**   | Yes                     |
 | **Defined in** | #/$defs/positive_number |
 
-**Description:** Voltage magnitude setpoint in V, line to line or line to ground according to global voltage_type
+**Description:** Voltage magnitude setpoint in V: line to star point (lg), or line to star point times sqrt(3) (ll), according to global voltage_type
 
 | Restrictions |        |
 | ------------ | ------ |
@@ -596,16 +786,16 @@ Must be one of:
 | **Required**              | No               |
 | **Additional properties** | Any type allowed |
 
-##### <a name="autogenerated_heading_4"></a>5.1.3.1. If (type = "Gen")
+##### <a name="autogenerated_heading_4"></a>5.1.3.1. If (type = "Generator")
 
 **Title:** Generator Component
 
-|                           |                  |
-| ------------------------- | ---------------- |
-| **Type**                  | `object`         |
-| **Required**              | No               |
-| **Additional properties** | Any type allowed |
-| **Defined in**            | #/$defs/Gen      |
+|                           |                   |
+| ------------------------- | ----------------- |
+| **Type**                  | `object`          |
+| **Required**              | No                |
+| **Additional properties** | Any type allowed  |
+| **Defined in**            | #/$defs/Generator |
 
 **Description:** A generator, with optional voltage control
 
@@ -698,7 +888,7 @@ Must be one of:
 | **Required**   | Yes                |
 | **Defined in** | #/$defs/wiring     |
 
-**Description:** Specification of load or transformer wiring; delta (LL) or wye (LG)
+**Description:** How a component's terminals (the phases in its connection, in order) are arranged into branches. A branch is a two-terminal path inside the component, e.g. each arm of a wye or delta load; a component's per-branch values have one value per branch. Wye has 2, 3 or 4 terminals, the last being the star point, which must be a neutral (N...) or ground (G...), with branches [1->2], [1->3, 2->3] or [1->4, 2->4, 3->4]; delta has 2 or 3 terminals, with branches [1->2] or [1->2, 2->3, 3->1]
 
 Must be one of:
 * "delta"
@@ -783,7 +973,7 @@ Must be one of:
 | **Type**     | `number` |
 | **Required** | No       |
 
-**Description:** Voltage magnitude setpoint in V, line to line or line to ground according to global voltage_type
+**Description:** Voltage magnitude setpoint in V: line to star point (lg), or line to star point times sqrt(3) (ll), according to global voltage_type (for delta wiring, line to line)
 
 ###### <a name="components_items_allOf_i2_then_is_reference"></a>5.1.3.1.14. Property `e-JSON schema > components > e-JSON Component > allOf > item 2 > Generator Component > is_reference`
 
@@ -816,7 +1006,7 @@ Must be one of:
 | **Additional properties** | Any type allowed |
 | **Defined in**            | #/$defs/Load     |
 
-**Description:** A load
+**Description:** A load, whose connection's terminals are arranged into branches according to its wiring. A load with a constant admittance (y) can also represent a shunt, e.g. an earthing impedance (wye on [N, G]) or a capacitor bank
 
 | Property                                                    | Pattern | Type             | Deprecated | Definition                                                        | Title/Description                         |
 | ----------------------------------------------------------- | ------- | ---------------- | ---------- | ----------------------------------------------------------------- | ----------------------------------------- |
@@ -902,7 +1092,7 @@ Must be one of:
 | **Required**           | Yes                                              |
 | **Same definition as** | [wiring](#components_items_allOf_i2_then_wiring) |
 
-**Description:** Specification of load or transformer wiring; delta (LL) or wye (LG)
+**Description:** How a component's terminals (the phases in its connection, in order) are arranged into branches. A branch is a two-terminal path inside the component, e.g. each arm of a wye or delta load; a component's per-branch values have one value per branch. Wye has 2, 3 or 4 terminals, the last being the star point, which must be a neutral (N...) or ground (G...), with branches [1->2], [1->3, 2->3] or [1->4, 2->4, 3->4]; delta has 2 or 3 terminals, with branches [1->2] or [1->2, 2->3, 3->1]
 
 ###### <a name="components_items_allOf_i3_then_s"></a>5.1.4.1.7. Property `e-JSON schema > components > e-JSON Component > allOf > item 3 > Load Component > s`
 
@@ -913,7 +1103,7 @@ Must be one of:
 | **Type**     | `array` |
 | **Required** | No      |
 
-**Description:** Complex power consumption, can represent present or nominal consumption
+**Description:** Complex power consumption in W, one value per branch (see wiring), can represent present or nominal consumption
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -946,7 +1136,7 @@ Must be one of:
 | **Type**     | `array` |
 | **Required** | No      |
 
-**Description:** Constant admittance component of the load in S, one value per phase like s: phase to ground for wye wiring, phase to phase for delta wiring. This is the physical admittance G + jB, so a load consuming real power has G > 0, and a capacitor has B > 0
+**Description:** Constant admittance component of the load in S, one value per branch (see wiring). This is the physical admittance G + jB, so a load consuming real power has G > 0, and a capacitor has B > 0
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -979,7 +1169,7 @@ Must be one of:
 | **Type**     | `array` |
 | **Required** | No      |
 
-**Description:** Constant current component of the load in A, one value per phase like s: phase to ground for wye wiring, phase to phase for delta wiring. The current has a constant magnitude, and its angle follows the voltage v across it, so that the power drawn is |v| i; thus i = s_nom / |v_nom| for a load drawing s_nom at voltage magnitude |v_nom|
+**Description:** Constant current component of the load in A, one value per branch (see wiring). The current has a constant magnitude, and its angle follows the voltage v across the branch, so that the power drawn is |v| i; thus i = s_nom / |v_nom| for a load drawing s_nom at voltage magnitude |v_nom|
 
 |                      | Array restrictions |
 | -------------------- | ------------------ |
@@ -1022,7 +1212,7 @@ Must be one of:
 | **Additional properties** | Any type allowed |
 | **Defined in**            | #/$defs/Line     |
 
-**Description:** A line
+**Description:** A line. Its two connections have the same number of phases, and its k-th conductor runs between the k-th phases of the two connections. Any phase can be used, e.g. N to N for a neutral wire, N to G for a conductor grounded at one end, or G to G for a conductor grounded at both ends
 
 | Property                                                    | Pattern | Type           | Deprecated | Definition                                                        | Title/Description                     |
 | ----------------------------------------------------------- | ------- | -------------- | ---------- | ----------------------------------------------------------------- | ------------------------------------- |
@@ -1034,11 +1224,10 @@ Must be one of:
 | - [i_max](#components_items_allOf_i4_then_i_max )           | No      | number or null | No         | Same as [i_max](#components_items_allOf_i1_then_i_max )           | Maximum Current per Phase / Conductor |
 | + [length](#components_items_allOf_i4_then_length )         | No      | number         | No         | -                                                                 | Line length                           |
 
-| One of(Option)                                                                                      |
-| --------------------------------------------------------------------------------------------------- |
-| [Line Impedance per Length as Sequence Components](#components_items_allOf_i4_then_oneOf_i0)        |
-| [Line Impedance per length unit as Bus Admittance Matrix](#components_items_allOf_i4_then_oneOf_i1) |
-| [Line Impedance per Length as Phase Matrices](#components_items_allOf_i4_then_oneOf_i2)             |
+| One of(Option)                                                                               |
+| -------------------------------------------------------------------------------------------- |
+| [Line Impedance per Length as Sequence Components](#components_items_allOf_i4_then_oneOf_i0) |
+| [Line Impedance per Length as Phase Matrices](#components_items_allOf_i4_then_oneOf_i1)      |
 
 ###### <a name="components_items_allOf_i4_then_oneOf_i0"></a>5.1.5.1.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Sequence Components`
 
@@ -1051,7 +1240,7 @@ Must be one of:
 | **Additional properties** | Any type allowed            |
 | **Defined in**            | #/$defs/line_impedance_z_z0 |
 
-**Description:** Line impedance as positive and zero sequence Ohms per length unit, with optional shunt (charging) susceptances using a pi model. Negative sequence is assumed to be same as positive
+**Description:** Line impedance as positive and zero sequence Ohms per length unit, with optional shunt (charging) susceptances using a pi model. Negative sequence is assumed to be same as positive. This symmetric form describes the phase conductors only: any neutral and earth return are folded into the zero sequence values (z0 and b0_chg). Only the matrix form can describe other conductors, such as a neutral wire
 
 | Property                                                     | Pattern | Type            | Deprecated | Definition                                                           | Title/Description                          |
 | ------------------------------------------------------------ | ------- | --------------- | ---------- | -------------------------------------------------------------------- | ------------------------------------------ |
@@ -1102,96 +1291,7 @@ Must be one of:
 
 **Description:** Total zero sequence shunt (charging) susceptance, in S per length unit; half of it is at each end of the line. Defaults to b_chg
 
-###### <a name="components_items_allOf_i4_then_oneOf_i1"></a>5.1.5.1.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per length unit as Bus Admittance Matrix`
-
-**Title:** Line Impedance per length unit as Bus Admittance Matrix
-
-|                           |                              |
-| ------------------------- | ---------------------------- |
-| **Type**                  | `object`                     |
-| **Required**              | No                           |
-| **Deprecated**            |
-| **Additional properties** | Any type allowed             |
-| **Defined in**            | #/$defs/line_impedance_y_bus |
-
-**Description:** [Deprecated] This is ambiguously defined, and will be removed in a future version; use line_impedance_matrix (z_matrix and y_shunt_matrix) instead. Line impedance expressed as a bus/nodal admittance matrix, in Ohms per length unit
-
-| Property                                                   | Pattern | Type  | Deprecated | Definition                | Title/Description                                    |
-| ---------------------------------------------------------- | ------- | ----- | ---------- | ------------------------- | ---------------------------------------------------- |
-| + [y_bus](#components_items_allOf_i4_then_oneOf_i1_y_bus ) | No      | array | Deprecated | In #/$defs/complex_matrix | [Deprecated] Use z_matrix and y_shunt_matrix instead |
-
-###### <a name="components_items_allOf_i4_then_oneOf_i1_y_bus"></a>5.1.5.1.2.1. ~~Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per length unit as Bus Admittance Matrix > y_bus`~~
-
-|                |                        |
-| -------------- | ---------------------- |
-| **Type**       | `array`                |
-| **Required**   | Yes                    |
-| **Deprecated** |
-| **Defined in** | #/$defs/complex_matrix |
-
-**Description:** [Deprecated] Use z_matrix and y_shunt_matrix instead
-
-**Examples:**
-
-```json
-[
-    [
-        [
-            1,
-            0
-        ],
-        [
-            1,
-            1
-        ]
-    ],
-    [
-        [
-            0,
-            1
-        ],
-        [
-            1,
-            1
-        ]
-    ]
-]
-```
-
-```json
-[
-    [
-        [
-            1,
-            0
-        ]
-    ]
-]
-```
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | N/A                |
-| **Max items**        | N/A                |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                       | Description                 |
-| --------------------------------------------------------------------- | --------------------------- |
-| [complex_array](#components_items_allOf_i4_then_oneOf_i1_y_bus_items) | An array of complex numbers |
-
-###### <a name="components_items_allOf_i4_then_oneOf_i1_y_bus_items"></a>5.1.5.1.2.1.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per length unit as Bus Admittance Matrix > y_bus > complex_array
-
-|                        |                                        |
-| ---------------------- | -------------------------------------- |
-| **Type**               | `array`                                |
-| **Required**           | No                                     |
-| **Same definition as** | [v](#components_items_allOf_i0_then_v) |
-
-**Description:** An array of complex numbers
-
-###### <a name="components_items_allOf_i4_then_oneOf_i2"></a>5.1.5.1.3. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices`
+###### <a name="components_items_allOf_i4_then_oneOf_i1"></a>5.1.5.1.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices`
 
 **Title:** Line Impedance per Length as Phase Matrices
 
@@ -1202,14 +1302,14 @@ Must be one of:
 | **Additional properties** | Any type allowed              |
 | **Defined in**            | #/$defs/line_impedance_matrix |
 
-**Description:** Line impedance as phase matrices per length unit, using a pi model. Each matrix is n x n, where n is the number of phases in each of the line's connections, and its rows and columns follow the order of the phases in the connections. A neutral conductor is included if N is among the connections' phases; otherwise the matrices are Kron reduced
+**Description:** Line impedance as matrices per length unit, using a pi model, with one row and column per conductor, in the order of the conductors in the line's connections. This form can describe any conductors, e.g. a neutral wire, or an earth wire
 
 | Property                                                                     | Pattern | Type  | Deprecated | Definition                | Title/Description       |
 | ---------------------------------------------------------------------------- | ------- | ----- | ---------- | ------------------------- | ----------------------- |
-| + [z_matrix](#components_items_allOf_i4_then_oneOf_i2_z_matrix )             | No      | array | No         | In #/$defs/complex_matrix | Series Impedance Matrix |
-| - [y_shunt_matrix](#components_items_allOf_i4_then_oneOf_i2_y_shunt_matrix ) | No      | array | No         | In #/$defs/complex_matrix | Shunt Admittance Matrix |
+| + [z_matrix](#components_items_allOf_i4_then_oneOf_i1_z_matrix )             | No      | array | No         | In #/$defs/complex_matrix | Series Impedance Matrix |
+| - [y_shunt_matrix](#components_items_allOf_i4_then_oneOf_i1_y_shunt_matrix ) | No      | array | No         | In #/$defs/complex_matrix | Shunt Admittance Matrix |
 
-###### <a name="components_items_allOf_i4_then_oneOf_i2_z_matrix"></a>5.1.5.1.3.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > z_matrix`
+###### <a name="components_items_allOf_i4_then_oneOf_i1_z_matrix"></a>5.1.5.1.2.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > z_matrix`
 
 **Title:** Series Impedance Matrix
 
@@ -1267,11 +1367,11 @@ Must be one of:
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                                       | Description                 |
-| --------------------------------------------------------------------- | --------------------------- |
-| [complex_array](#components_items_allOf_i4_then_oneOf_i1_y_bus_items) | An array of complex numbers |
+| Each item of this array must be                                          | Description                 |
+| ------------------------------------------------------------------------ | --------------------------- |
+| [complex_array](#components_items_allOf_i4_then_oneOf_i1_z_matrix_items) | An array of complex numbers |
 
-###### <a name="components_items_allOf_i4_then_oneOf_i1_y_bus_items"></a>5.1.5.1.3.1.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per length unit as Bus Admittance Matrix > y_bus > complex_array
+###### <a name="components_items_allOf_i4_then_oneOf_i1_z_matrix_items"></a>5.1.5.1.2.1.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > z_matrix > complex_array
 
 |                        |                                        |
 | ---------------------- | -------------------------------------- |
@@ -1281,7 +1381,7 @@ Must be one of:
 
 **Description:** An array of complex numbers
 
-###### <a name="components_items_allOf_i4_then_oneOf_i2_y_shunt_matrix"></a>5.1.5.1.3.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > y_shunt_matrix`
+###### <a name="components_items_allOf_i4_then_oneOf_i1_y_shunt_matrix"></a>5.1.5.1.2.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > y_shunt_matrix`
 
 **Title:** Shunt Admittance Matrix
 
@@ -1339,11 +1439,11 @@ Must be one of:
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                                       | Description                 |
-| --------------------------------------------------------------------- | --------------------------- |
-| [complex_array](#components_items_allOf_i4_then_oneOf_i1_y_bus_items) | An array of complex numbers |
+| Each item of this array must be                                          | Description                 |
+| ------------------------------------------------------------------------ | --------------------------- |
+| [complex_array](#components_items_allOf_i4_then_oneOf_i1_z_matrix_items) | An array of complex numbers |
 
-###### <a name="components_items_allOf_i4_then_oneOf_i1_y_bus_items"></a>5.1.5.1.3.2.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per length unit as Bus Admittance Matrix > y_bus > complex_array
+###### <a name="components_items_allOf_i4_then_oneOf_i1_z_matrix_items"></a>5.1.5.1.2.2.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > oneOf > Line Impedance per Length as Phase Matrices > z_matrix > complex_array
 
 |                        |                                        |
 | ---------------------- | -------------------------------------- |
@@ -1353,7 +1453,7 @@ Must be one of:
 
 **Description:** An array of complex numbers
 
-###### <a name="components_items_allOf_i4_then_id"></a>5.1.5.1.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > id`
+###### <a name="components_items_allOf_i4_then_id"></a>5.1.5.1.3. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > id`
 
 **Title:** Component ID
 
@@ -1365,7 +1465,7 @@ Must be one of:
 
 **Description:** The component's unique ID
 
-###### <a name="components_items_allOf_i4_then_type"></a>5.1.5.1.5. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > type`
+###### <a name="components_items_allOf_i4_then_type"></a>5.1.5.1.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > type`
 
 **Title:** Element Type
 
@@ -1377,7 +1477,7 @@ Must be one of:
 
 **Description:** Element Type
 
-###### <a name="components_items_allOf_i4_then_cons"></a>5.1.5.1.6. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > cons`
+###### <a name="components_items_allOf_i4_then_cons"></a>5.1.5.1.5. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > cons`
 
 **Title:** Two Connections
 
@@ -1397,6 +1497,7 @@ Must be one of:
         "node": "node_1",
         "phs": [
             "A",
+            "B",
             "C"
         ]
     },
@@ -1419,11 +1520,11 @@ Must be one of:
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                          | Description                                                                                                                  |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Connection](#components_items_allOf_i4_then_cons_items) | A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected |
+| Each item of this array must be                          | Description                                                                                                                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Connection](#components_items_allOf_i4_then_cons_items) | A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used. |
 
-###### <a name="components_items_allOf_i4_then_cons_items"></a>5.1.5.1.6.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > cons > Connection
+###### <a name="components_items_allOf_i4_then_cons_items"></a>5.1.5.1.5.1. e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > cons > Connection
 
 **Title:** Connection
 
@@ -1434,9 +1535,9 @@ Must be one of:
 | **Additional properties** | Any type allowed                                         |
 | **Same definition as**    | [Connection](#components_items_allOf_i1_then_cons_items) |
 
-**Description:** A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected
+**Description:** A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used.
 
-###### <a name="components_items_allOf_i4_then_user_data"></a>5.1.5.1.7. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > user_data`
+###### <a name="components_items_allOf_i4_then_user_data"></a>5.1.5.1.6. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > user_data`
 
 **Title:** User Data
 
@@ -1449,7 +1550,7 @@ Must be one of:
 
 **Description:** Non-e-json annotations
 
-###### <a name="components_items_allOf_i4_then_in_service"></a>5.1.5.1.8. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > in_service`
+###### <a name="components_items_allOf_i4_then_in_service"></a>5.1.5.1.7. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > in_service`
 
 **Title:** In Service Indicator
 
@@ -1462,7 +1563,7 @@ Must be one of:
 
 **Description:** If false, the component is out of service
 
-###### <a name="components_items_allOf_i4_then_i_max"></a>5.1.5.1.9. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > i_max`
+###### <a name="components_items_allOf_i4_then_i_max"></a>5.1.5.1.8. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > i_max`
 
 **Title:** Maximum Current per Phase / Conductor
 
@@ -1474,7 +1575,7 @@ Must be one of:
 
 **Description:** maximum current per phase or conductor, in A
 
-###### <a name="components_items_allOf_i4_then_length"></a>5.1.5.1.10. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > length`
+###### <a name="components_items_allOf_i4_then_length"></a>5.1.5.1.9. Property `e-JSON schema > components > e-JSON Component > allOf > item 4 > Line Component > length`
 
 |              |          |
 | ------------ | -------- |
@@ -1502,7 +1603,7 @@ Must be one of:
 | **Additional properties** | Any type allowed  |
 | **Defined in**            | #/$defs/Connector |
 
-**Description:** An optionally switchable zero impedance connection between terminals
+**Description:** An optionally switchable zero impedance connection between its connections, which have the same number of phases: the k-th phase of each connection is joined to the k-th phase of each of the others (not phases with the same name). E.g. [{node: b1, phs: [N]}, {node: b1, phs: [G]}] grounds b1's neutral
 
 | Property                                                        | Pattern | Type             | Deprecated | Definition                                                        | Title/Description                     |
 | --------------------------------------------------------------- | ------- | ---------------- | ---------- | ----------------------------------------------------------------- | ------------------------------------- |
@@ -1558,6 +1659,7 @@ Must be one of:
         "node": "node_1",
         "phs": [
             "A",
+            "B",
             "C"
         ]
     },
@@ -1580,9 +1682,9 @@ Must be one of:
 | **Additional items** | False              |
 | **Tuple validation** | See below          |
 
-| Each item of this array must be                          | Description                                                                                                                  |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| [Connection](#components_items_allOf_i5_then_cons_items) | A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected |
+| Each item of this array must be                          | Description                                                                                                                                                                          |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [Connection](#components_items_allOf_i5_then_cons_items) | A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used. |
 
 ###### <a name="components_items_allOf_i5_then_cons_items"></a>5.1.6.1.3.1. e-JSON schema > components > e-JSON Component > allOf > item 5 > Connector Component > cons > Connection
 
@@ -1595,7 +1697,7 @@ Must be one of:
 | **Additional properties** | Any type allowed                                         |
 | **Same definition as**    | [Connection](#components_items_allOf_i1_then_cons_items) |
 
-**Description:** A list of connections from element terminals. Each connection gives the node ID and phases to which the element is connected
+**Description:** A connection from an element's terminals to a node: the node ID, and the node phase to which each terminal is connected, in order. Only phases listed in the node's phs can be used.
 
 ###### <a name="components_items_allOf_i5_then_user_data"></a>5.1.6.1.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 5 > Connector Component > user_data`
 
@@ -1666,31 +1768,27 @@ Must be one of:
 | **Additional properties** | Any type allowed    |
 | **Defined in**            | #/$defs/Transformer |
 
-**Description:** A transformer
+**Description:** A transformer, with a connection for each side. A delta winding's connection lists its 2 or 3 terminals; a wye winding's lists its 2, 3 or 4 terminals, the last being its star point, which must be a neutral (N...) or ground (G...), whether or not the neutral is brought out (see wiring)
 
-| Property                                                              | Pattern | Type             | Deprecated | Definition                                                           | Title/Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------------------------------------------- | ------- | ---------------- | ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| - [id](#components_items_allOf_i6_then_id )                           | No      | string           | No         | Same as [id](#components_items_allOf_i0_then_id )                    | Component ID                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| - [type](#components_items_allOf_i6_then_type )                       | No      | const            | No         | Same as [type](#components_items_allOf_i0_then_type )                | Element Type                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| - [cons](#components_items_allOf_i6_then_cons )                       | No      | array            | No         | Same as [cons](#components_items_allOf_i4_then_cons )                | Two Connections                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| - [user_data](#components_items_allOf_i6_then_user_data )             | No      | object           | No         | Same as [user_data](#user_data )                                     | User Data                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| - [in_service](#components_items_allOf_i6_then_in_service )           | No      | boolean          | No         | Same as [in_service](#components_items_allOf_i1_then_in_service )    | In Service Indicator                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| - [vector_group](#components_items_allOf_i6_then_vector_group )       | No      | string           | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [n_winding_pairs](#components_items_allOf_i6_then_n_winding_pairs ) | No      | number           | No         | Same as [v_base](#components_items_allOf_i0_then_v_base )            | A positive number                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [is_grounded_p](#components_items_allOf_i6_then_is_grounded_p )     | No      | boolean          | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [is_grounded_s](#components_items_allOf_i6_then_is_grounded_s )     | No      | boolean          | No         | -                                                                    | -                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [nom_turns_ratio](#components_items_allOf_i6_then_nom_turns_ratio ) | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>]                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| - [v_winding_base](#components_items_allOf_i6_then_v_winding_base )   | No      | array            | No         | In #/$defs/two_positive_number_array                                 | An array containing two positive numbers                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| - [z_p](#components_items_allOf_i6_then_z_p )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each primary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the secondary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the primary is z_p + \|r\|^2 z_s, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero     |
-| - [z_s](#components_items_allOf_i6_then_z_s )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each secondary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the primary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the secondary is z_s + z_p / \|r\|^2, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero |
-| - [z0_p](#components_items_allOf_i6_then_z0_p )                       | No      | array of number  | Deprecated | In #/$defs/complex_number                                            | [Deprecated] This has never been defined, and will be removed in a future version                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [z0_s](#components_items_allOf_i6_then_z0_s )                       | No      | array of number  | Deprecated | In #/$defs/complex_number                                            | [Deprecated] This has never been defined, and will be removed in a future version                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| - [s_max](#components_items_allOf_i6_then_s_max )                     | No      | number           | No         | -                                                                    | Maximum Apparent Power                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| - [tap_range](#components_items_allOf_i6_then_tap_range )             | No      | array of number  | No         | In #/$defs/two_number_array                                          | Tap Range                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| - [tap_factor](#components_items_allOf_i6_then_tap_factor )           | No      | number           | No         | -                                                                    | Tap Factor                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| - [tap_side](#components_items_allOf_i6_then_tap_side )               | No      | enum (of string) | No         | -                                                                    | Tap Side                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| - [tap_changer](#components_items_allOf_i6_then_tap_changer )         | No      | object           | No         | In #/$defs/tap_changer                                               | Tap Changer for Transformer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| - [taps](#components_items_allOf_i6_then_taps )                       | No      | array of number  | No         | -                                                                    | Tap Settings for Each Winding                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| Property                                                              | Pattern | Type             | Deprecated | Definition                                                           | Title/Description                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------------- | ------- | ---------------- | ---------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| - [id](#components_items_allOf_i6_then_id )                           | No      | string           | No         | Same as [id](#components_items_allOf_i0_then_id )                    | Component ID                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| - [type](#components_items_allOf_i6_then_type )                       | No      | const            | No         | Same as [type](#components_items_allOf_i0_then_type )                | Element Type                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| - [cons](#components_items_allOf_i6_then_cons )                       | No      | array            | No         | Same as [cons](#components_items_allOf_i4_then_cons )                | Two Connections                                                                                                                                                                                                                                                                                                                                                                                                                |
+| - [user_data](#components_items_allOf_i6_then_user_data )             | No      | object           | No         | Same as [user_data](#user_data )                                     | User Data                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| - [in_service](#components_items_allOf_i6_then_in_service )           | No      | boolean          | No         | Same as [in_service](#components_items_allOf_i1_then_in_service )    | In Service Indicator                                                                                                                                                                                                                                                                                                                                                                                                           |
+| - [vector_group](#components_items_allOf_i6_then_vector_group )       | No      | string           | No         | -                                                                    | Vector group, e.g. Dyn11: the primary and secondary winding types (D, Y or Z) and the clock number. An n after a wye or zigzag winding indicates that its neutral is brought out; it's informational only                                                                                                                                                                                                                      |
+| - [n_winding_pairs](#components_items_allOf_i6_then_n_winding_pairs ) | No      | number           | No         | Same as [v_base](#components_items_allOf_i0_then_v_base )            | A positive number                                                                                                                                                                                                                                                                                                                                                                                                              |
+| - [nom_turns_ratio](#components_items_allOf_i6_then_nom_turns_ratio ) | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>]                                                                                                                                                                                                                                                                                                                                                                                     |
+| - [v_winding_base](#components_items_allOf_i6_then_v_winding_base )   | No      | array            | No         | In #/$defs/two_positive_number_array                                 | An array containing two positive numbers                                                                                                                                                                                                                                                                                                                                                                                       |
+| - [z_p](#components_items_allOf_i6_then_z_p )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each primary winding, in Ohms, at the winding's own terminals (i.e. not referred to the secondary; phase to phase for a delta winding), at the principal (zero) tap. It doesn't change with the tap position: taps only change the turns ratio. The impedance can be split between z_p and z_s in any way (e.g. all in one of them): at least one of them is required, and a missing one is zero |
+| - [z_s](#components_items_allOf_i6_then_z_s )                         | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Series (leakage) impedance of each secondary winding, in Ohms, at the winding's own terminals (i.e. not referred to the primary; phase to phase for a delta winding), at the principal (zero) tap. It doesn't change with the tap position: taps only change the turns ratio. The impedance can be split between z_p and z_s in any way (e.g. all in one of them): at least one of them is required, and a missing one is zero |
+| - [s_max](#components_items_allOf_i6_then_s_max )                     | No      | number           | No         | -                                                                    | Maximum Apparent Power                                                                                                                                                                                                                                                                                                                                                                                                         |
+| - [tap_range](#components_items_allOf_i6_then_tap_range )             | No      | array of number  | No         | In #/$defs/two_number_array                                          | Tap Range                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| - [tap_factor](#components_items_allOf_i6_then_tap_factor )           | No      | number           | No         | -                                                                    | Tap Factor                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| - [tap_side](#components_items_allOf_i6_then_tap_side )               | No      | enum (of string) | No         | -                                                                    | Tap Side                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| - [tap_changer](#components_items_allOf_i6_then_tap_changer )         | No      | object           | No         | In #/$defs/tap_changer                                               | Tap Changer for Transformer                                                                                                                                                                                                                                                                                                                                                                                                    |
+| - [taps](#components_items_allOf_i6_then_taps )                       | No      | array of number  | No         | -                                                                    | Tap Settings for Each Winding                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 | All of(Requirement)                                |
 | -------------------------------------------------- |
@@ -1817,6 +1915,8 @@ Must be one of:
 | **Type**     | `string` |
 | **Required** | No       |
 
+**Description:** Vector group, e.g. Dyn11: the primary and secondary winding types (D, Y or Z) and the clock number. An n after a wye or zigzag winding indicates that its neutral is brought out; it's informational only
+
 ###### <a name="components_items_allOf_i6_then_n_winding_pairs"></a>5.1.7.1.9. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > n_winding_pairs`
 
 |                        |                                                  |
@@ -1827,21 +1927,7 @@ Must be one of:
 
 **Description:** A positive number
 
-###### <a name="components_items_allOf_i6_then_is_grounded_p"></a>5.1.7.1.10. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > is_grounded_p`
-
-|              |           |
-| ------------ | --------- |
-| **Type**     | `boolean` |
-| **Required** | No        |
-
-###### <a name="components_items_allOf_i6_then_is_grounded_s"></a>5.1.7.1.11. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > is_grounded_s`
-
-|              |           |
-| ------------ | --------- |
-| **Type**     | `boolean` |
-| **Required** | No        |
-
-###### <a name="components_items_allOf_i6_then_nom_turns_ratio"></a>5.1.7.1.12. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > nom_turns_ratio`
+###### <a name="components_items_allOf_i6_then_nom_turns_ratio"></a>5.1.7.1.10. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > nom_turns_ratio`
 
 |                        |                                                             |
 | ---------------------- | ----------------------------------------------------------- |
@@ -1851,7 +1937,7 @@ Must be one of:
 
 **Description:** Complex number, stored as [<real>, <imag>]
 
-###### <a name="components_items_allOf_i6_then_v_winding_base"></a>5.1.7.1.13. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > v_winding_base`
+###### <a name="components_items_allOf_i6_then_v_winding_base"></a>5.1.7.1.11. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > v_winding_base`
 
 |                |                                   |
 | -------------- | --------------------------------- |
@@ -1873,7 +1959,7 @@ Must be one of:
 | ----------------------------------------------------------------------- | ----------------- |
 | [positive_number](#components_items_allOf_i6_then_v_winding_base_items) | A positive number |
 
-###### <a name="components_items_allOf_i6_then_v_winding_base_items"></a>5.1.7.1.13.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > v_winding_base > positive_number
+###### <a name="components_items_allOf_i6_then_v_winding_base_items"></a>5.1.7.1.11.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > v_winding_base > positive_number
 
 |                        |                                                  |
 | ---------------------- | ------------------------------------------------ |
@@ -1883,7 +1969,7 @@ Must be one of:
 
 **Description:** A positive number
 
-###### <a name="components_items_allOf_i6_then_z_p"></a>5.1.7.1.14. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z_p`
+###### <a name="components_items_allOf_i6_then_z_p"></a>5.1.7.1.12. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z_p`
 
 |                        |                                                             |
 | ---------------------- | ----------------------------------------------------------- |
@@ -1891,9 +1977,9 @@ Must be one of:
 | **Required**           | No                                                          |
 | **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
 
-**Description:** Series (leakage) impedance of each primary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the secondary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the primary is z_p + |r|^2 z_s, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero
+**Description:** Series (leakage) impedance of each primary winding, in Ohms, at the winding's own terminals (i.e. not referred to the secondary; phase to phase for a delta winding), at the principal (zero) tap. It doesn't change with the tap position: taps only change the turns ratio. The impedance can be split between z_p and z_s in any way (e.g. all in one of them): at least one of them is required, and a missing one is zero
 
-###### <a name="components_items_allOf_i6_then_z_s"></a>5.1.7.1.15. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z_s`
+###### <a name="components_items_allOf_i6_then_z_s"></a>5.1.7.1.13. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z_s`
 
 |                        |                                                             |
 | ---------------------- | ----------------------------------------------------------- |
@@ -1901,105 +1987,9 @@ Must be one of:
 | **Required**           | No                                                          |
 | **Same definition as** | [two_number_array](#components_items_allOf_i0_then_v_items) |
 
-**Description:** Series (leakage) impedance of each secondary winding, in Ohms, as seen across the winding at its own voltage, i.e. not referred to the primary; for a delta winding, this is phase to phase. It doesn't change with the tap position. The total series impedance referred to the secondary is z_s + z_p / |r|^2, where r is the primary to secondary turns ratio (nom_turns_ratio, adjusted for the tap position). The impedance can be split between z_p and z_s in any way: at least one of them is required, and a missing one is zero
+**Description:** Series (leakage) impedance of each secondary winding, in Ohms, at the winding's own terminals (i.e. not referred to the primary; phase to phase for a delta winding), at the principal (zero) tap. It doesn't change with the tap position: taps only change the turns ratio. The impedance can be split between z_p and z_s in any way (e.g. all in one of them): at least one of them is required, and a missing one is zero
 
-###### <a name="components_items_allOf_i6_then_z0_p"></a>5.1.7.1.16. ~~Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_p`~~
-
-|                |                        |
-| -------------- | ---------------------- |
-| **Type**       | `array of number`      |
-| **Required**   | No                     |
-| **Deprecated** |
-| **Defined in** | #/$defs/complex_number |
-
-**Description:** [Deprecated] This has never been defined, and will be removed in a future version
-
-**Example:**
-
-```json
-[
-    4,
-    7
-]
-```
-
-**Example:**
-
-```json
-[
-    4,
-    7
-]
-```
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | 2                  |
-| **Max items**        | 2                  |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                | Description |
-| -------------------------------------------------------------- | ----------- |
-| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
-
-###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.16.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
-
-|              |          |
-| ------------ | -------- |
-| **Type**     | `number` |
-| **Required** | No       |
-
-###### <a name="components_items_allOf_i6_then_z0_s"></a>5.1.7.1.17. ~~Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > z0_s`~~
-
-|                |                        |
-| -------------- | ---------------------- |
-| **Type**       | `array of number`      |
-| **Required**   | No                     |
-| **Deprecated** |
-| **Defined in** | #/$defs/complex_number |
-
-**Description:** [Deprecated] This has never been defined, and will be removed in a future version
-
-**Example:**
-
-```json
-[
-    4,
-    7
-]
-```
-
-**Example:**
-
-```json
-[
-    4,
-    7
-]
-```
-
-|                      | Array restrictions |
-| -------------------- | ------------------ |
-| **Min items**        | 2                  |
-| **Max items**        | 2                  |
-| **Items unicity**    | False              |
-| **Additional items** | False              |
-| **Tuple validation** | See below          |
-
-| Each item of this array must be                                | Description |
-| -------------------------------------------------------------- | ----------- |
-| [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
-
-###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.17.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
-
-|              |          |
-| ------------ | -------- |
-| **Type**     | `number` |
-| **Required** | No       |
-
-###### <a name="components_items_allOf_i6_then_s_max"></a>5.1.7.1.18. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > s_max`
+###### <a name="components_items_allOf_i6_then_s_max"></a>5.1.7.1.14. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > s_max`
 
 **Title:** Maximum Apparent Power
 
@@ -2010,7 +2000,7 @@ Must be one of:
 
 **Description:** Maximum apparent power, in VA
 
-###### <a name="components_items_allOf_i6_then_tap_range"></a>5.1.7.1.19. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_range`
+###### <a name="components_items_allOf_i6_then_tap_range"></a>5.1.7.1.15. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_range`
 
 **Title:** Tap Range
 
@@ -2034,14 +2024,14 @@ Must be one of:
 | -------------------------------------------------------------- | ----------- |
 | [v items items](#components_items_allOf_i0_then_v_items_items) | -           |
 
-###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.19.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
+###### <a name="components_items_allOf_i0_then_v_items_items"></a>5.1.7.1.15.1. e-JSON schema > components > e-JSON Component > allOf > item 0 > Node Component > v > v items > v items items
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `number` |
 | **Required** | No       |
 
-###### <a name="components_items_allOf_i6_then_tap_factor"></a>5.1.7.1.20. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_factor`
+###### <a name="components_items_allOf_i6_then_tap_factor"></a>5.1.7.1.16. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_factor`
 
 **Title:** Tap Factor
 
@@ -2052,7 +2042,7 @@ Must be one of:
 
 **Description:** tap_factor x nom_turns_ratio is added to the turns ratio every time the tap increases by 1
 
-###### <a name="components_items_allOf_i6_then_tap_side"></a>5.1.7.1.21. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_side`
+###### <a name="components_items_allOf_i6_then_tap_side"></a>5.1.7.1.17. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_side`
 
 **Title:** Tap Side
 
@@ -2067,7 +2057,7 @@ Must be one of:
 * "primary"
 * "secondary"
 
-###### <a name="components_items_allOf_i6_then_tap_changer"></a>5.1.7.1.22. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer`
+###### <a name="components_items_allOf_i6_then_tap_changer"></a>5.1.7.1.18. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer`
 
 **Title:** Tap Changer for Transformer
 
@@ -2090,7 +2080,7 @@ Must be one of:
 | - [ldc_impedance](#components_items_allOf_i6_then_tap_changer_ldc_impedance ) | No      | array of number  | No         | Same as [two_number_array](#components_items_allOf_i0_then_v_items ) | Complex number, stored as [<real>, <imag>] |
 | - [delay_seconds](#components_items_allOf_i6_then_tap_changer_delay_seconds ) | No      | number           | No         | -                                                                    | -                                          |
 
-###### <a name="components_items_allOf_i6_then_tap_changer_voltage_range"></a>5.1.7.1.22.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > voltage_range`
+###### <a name="components_items_allOf_i6_then_tap_changer_voltage_range"></a>5.1.7.1.18.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > voltage_range`
 
 |              |         |
 | ------------ | ------- |
@@ -2109,7 +2099,7 @@ Must be one of:
 | ---------------------------------------------------------------------------------- | ----------------- |
 | [positive_number](#components_items_allOf_i6_then_tap_changer_voltage_range_items) | A positive number |
 
-###### <a name="components_items_allOf_i6_then_tap_changer_voltage_range_items"></a>5.1.7.1.22.1.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > voltage_range > positive_number
+###### <a name="components_items_allOf_i6_then_tap_changer_voltage_range_items"></a>5.1.7.1.18.1.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > voltage_range > positive_number
 
 |                        |                                                  |
 | ---------------------- | ------------------------------------------------ |
@@ -2119,7 +2109,7 @@ Must be one of:
 
 **Description:** A positive number
 
-###### <a name="components_items_allOf_i6_then_tap_changer_indep_taps"></a>5.1.7.1.22.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > indep_taps`
+###### <a name="components_items_allOf_i6_then_tap_changer_indep_taps"></a>5.1.7.1.18.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > indep_taps`
 
 |              |           |
 | ------------ | --------- |
@@ -2127,7 +2117,7 @@ Must be one of:
 | **Required** | No        |
 | **Default**  | `false`   |
 
-###### <a name="components_items_allOf_i6_then_tap_changer_winding_side"></a>5.1.7.1.22.3. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_side`
+###### <a name="components_items_allOf_i6_then_tap_changer_winding_side"></a>5.1.7.1.18.3. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_side`
 
 |              |                    |
 | ------------ | ------------------ |
@@ -2138,7 +2128,7 @@ Must be one of:
 * "primary"
 * "secondary"
 
-###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx"></a>5.1.7.1.22.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx`
+###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx"></a>5.1.7.1.18.4. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx`
 
 |                           |                  |
 | ------------------------- | ---------------- |
@@ -2151,7 +2141,7 @@ Must be one of:
 | [item 0](#components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i0) |
 | [item 1](#components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i1) |
 
-###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i0"></a>5.1.7.1.22.4.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx > anyOf > item 0`
+###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i0"></a>5.1.7.1.18.4.1. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx > anyOf > item 0`
 
 |              |           |
 | ------------ | --------- |
@@ -2162,7 +2152,7 @@ Must be one of:
 | ------------ | ------ |
 | **Minimum**  | &ge; 0 |
 
-###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i1"></a>5.1.7.1.22.4.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx > anyOf > item 1`
+###### <a name="components_items_allOf_i6_then_tap_changer_winding_idx_anyOf_i1"></a>5.1.7.1.18.4.2. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > winding_idx > anyOf > item 1`
 
 |              |         |
 | ------------ | ------- |
@@ -2171,7 +2161,7 @@ Must be one of:
 
 Specific value: `"avg"`
 
-###### <a name="components_items_allOf_i6_then_tap_changer_ctrl"></a>5.1.7.1.22.5. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > ctrl`
+###### <a name="components_items_allOf_i6_then_tap_changer_ctrl"></a>5.1.7.1.18.5. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > ctrl`
 
 |              |                    |
 | ------------ | ------------------ |
@@ -2183,7 +2173,7 @@ Must be one of:
 * "auto"
 * "manual"
 
-###### <a name="components_items_allOf_i6_then_tap_changer_ldc_impedance"></a>5.1.7.1.22.6. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > ldc_impedance`
+###### <a name="components_items_allOf_i6_then_tap_changer_ldc_impedance"></a>5.1.7.1.18.6. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > ldc_impedance`
 
 |                        |                                                             |
 | ---------------------- | ----------------------------------------------------------- |
@@ -2193,14 +2183,14 @@ Must be one of:
 
 **Description:** Complex number, stored as [<real>, <imag>]
 
-###### <a name="components_items_allOf_i6_then_tap_changer_delay_seconds"></a>5.1.7.1.22.7. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > delay_seconds`
+###### <a name="components_items_allOf_i6_then_tap_changer_delay_seconds"></a>5.1.7.1.18.7. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > tap_changer > delay_seconds`
 
 |              |          |
 | ------------ | -------- |
 | **Type**     | `number` |
 | **Required** | No       |
 
-###### <a name="components_items_allOf_i6_then_taps"></a>5.1.7.1.23. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > taps`
+###### <a name="components_items_allOf_i6_then_taps"></a>5.1.7.1.19. Property `e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > taps`
 
 **Title:** Tap Settings for Each Winding
 
@@ -2223,7 +2213,7 @@ Must be one of:
 | -------------------------------------------------------- | ----------- |
 | [taps items](#components_items_allOf_i6_then_taps_items) | -           |
 
-###### <a name="components_items_allOf_i6_then_taps_items"></a>5.1.7.1.23.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > taps > taps items
+###### <a name="components_items_allOf_i6_then_taps_items"></a>5.1.7.1.19.1. e-JSON schema > components > e-JSON Component > allOf > item 6 > Transformer Component > taps > taps items
 
 |              |          |
 | ------------ | -------- |
@@ -2240,11 +2230,11 @@ Must be one of:
 Must be one of:
 * "Node"
 * "Infeeder"
-* "Gen"
+* "Generator"
 * "Load"
 * "Line"
 * "Connector"
 * "Transformer"
 
 ----------------------------------------------------------------------------------------------------------------------------
-Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-20 at 21:54:14 +1100
+Generated using [json-schema-for-humans](https://github.com/coveooss/json-schema-for-humans) on 2026-12-27 at 16:10:22 +1100

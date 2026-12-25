@@ -2,6 +2,8 @@ import os
 import pathlib
 import tempfile
 
+import pytest
+
 import epyjson as epj
 
 test_netws_path = pathlib.Path(__file__).parent / 'test_data'
@@ -116,11 +118,17 @@ def test_make_single_phased():
     epj.make_single_phased(netw_sp)
     assert netw_sp.properties['voltage_type'] == 'lg'
 
+    # Wye connections (loads, infeeders, transformer windings) have a grounded star point; lines have one conductor.
     for con in netw_sp.connections():
-        assert con[3]['phs'] == ['A']
+        a, b = netw_sp.component(con.cid_0), netw_sp.component(con.cid_1)
+        elem = a if a['type'] != 'Node' else b
+        assert con.con['phs'] == (['A'] if elem['type'] in ('Line', 'Connector') else ['A', 'G'])
 
     for n in netw_sp.components(nodes_only=True):
-        assert n['phs'] == ['A']
+        assert n['phs'] in (['A'], ['A', 'G'])
+
+    aud = epj.audit(netw_sp)
+    assert all(len(section['problems']) == 0 for section in aud.values()), aud
 
     for tx in netw_sp.components(ctype='Transformer'):
         assert tx['vector_group'] == 'yy0'
@@ -215,7 +223,7 @@ def _netw_with_zip_loads():
     y components only.'''
     abcn = ['A', 'B', 'C', 'N']
     return epj.EJson({
-        'ejson_version': '1.0.0', 'voltage_type': 'lg', 'components': [
+        'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
             {'id': 'nd1', 'type': 'Node', 'phs': abcn, 'v_base': 230.0},
             {'id': 'ld_wye', 'type': 'Load', 'cons': [{'node': 'nd1', 'phs': abcn}], 'wiring': 'wye',
              's': [[1.0, 0.5], [2.0, 0.5], [3.0, 0.5]], 'y': [[0.1, 0.0], [0.2, 0.0], [0.3, 0.0]],
@@ -265,7 +273,7 @@ def test_make_single_phased_b0_chg():
     # z0 becomes z, so likewise the zero sequence charging susceptance becomes the positive sequence one.
     abc = ['A', 'B', 'C']
     netw = epj.EJson({
-        'ejson_version': '1.0.0', 'voltage_type': 'lg', 'components': [
+        'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
             {'id': 'nd1', 'type': 'Node', 'phs': abc, 'v_base': 230.0},
             {'id': 'nd2', 'type': 'Node', 'phs': abc, 'v_base': 230.0},
             {'id': 'ln1', 'type': 'Line', 'length': 1.0, 'z': [0.3, 0.6], 'z0': [0.9, 1.8], 'b_chg': 3e-6,
@@ -277,3 +285,140 @@ def test_make_single_phased_b0_chg():
     assert line['z0'] == line['z']
     assert 'b0_chg' not in line
     assert line['b_chg'] == 3e-6
+
+
+def test_migrate_to_v2():
+    netw_1 = {
+        'ejson_version': '1.0.2', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': ['A', 'B', 'C'], 'v_base': 6350.0},
+            {'id': 'nd2', 'type': 'Node', 'phs': ['a', 'b', 'c', 'g'], 'v_base': 230.0,
+             'v': [[230.0, 0.0], [-115.0, -199.2], [-115.0, 199.2], [0.0, 0.0]]},
+            {'id': 'in1', 'type': 'Infeeder', 'cons': [{'node': 'nd1', 'phs': ['A', 'B', 'C']}], 'v_setpoint': 6350.0},
+            {'id': 'tx1', 'type': 'Transformer', 'vector_group': 'Dyn11', 'is_grounded_p': False, 'z0_s': [0.0, 1.0],
+             'is_grounded_s': True, 'nom_turns_ratio': [47.8, 0.0], 'v_winding_base': [11000, 400], 'z_s': [0.0, 0.01],
+             'cons': [{'node': 'nd1', 'phs': ['A', 'B', 'C']}, {'node': 'nd2', 'phs': ['A', 'B', 'C']}]},
+            {'id': 'ld_wye', 'type': 'Load', 'wiring': 'wye', 's': [[1.0, 0.0]] * 3,
+             'cons': [{'node': 'nd2', 'phs': ['A', 'B', 'C', 'G']}]},
+            {'id': 'ld_delta', 'type': 'Load', 'wiring': 'delta', 's': [[1.0, 0.0]],
+             'cons': [{'node': 'nd2', 'phs': ['A', 'B']}]},
+        ]
+    }
+    netw_2 = epj.migrate_to_v2(netw_1)
+    comp = {x['id']: x for x in netw_2['components']}
+    assert netw_2['ejson_version'] == '2.0.0'
+    # Lower case phases become upper case; G (as a synonym for N) becomes N.
+    assert comp['nd2']['phs'] == ['A', 'B', 'C', 'N', 'G'] and len(comp['nd2']['v']) == 5
+    assert comp['nd1']['phs'] == ['A', 'B', 'C', 'G']
+    # Wye connections gain a grounded star point; delta connections are unchanged.
+    assert comp['in1']['cons'][0]['phs'] == ['A', 'B', 'C', 'G']
+    assert [x['phs'] for x in comp['tx1']['cons']] == [['A', 'B', 'C'], ['A', 'B', 'C', 'G']]
+    assert not any(x in comp['tx1'] for x in ('is_grounded_p', 'is_grounded_s', 'z0_s'))
+    assert comp['ld_wye']['cons'][0]['phs'] == ['A', 'B', 'C', 'G']
+    assert comp['ld_delta']['cons'][0]['phs'] == ['A', 'B']
+    aud = epj.audit(epj.EJson(netw_2))
+    assert all(len(section['problems']) == 0 for section in aud.values()), aud
+    assert netw_1['ejson_version'] == '1.0.2'  # The input is unchanged.
+
+    # Neutral star points can be kept rather than grounded.
+    netw_2 = epj.migrate_to_v2(netw_1, ground_neutral_star_points=False)
+    assert next(x for x in netw_2['components'] if x['id'] == 'ld_wye')['cons'][0]['phs'] == ['A', 'B', 'C', 'N']
+
+    # Phases can be mapped.
+    netw_rwb = {'voltage_type': 'lg', 'components': [
+        {'id': 'nd1', 'type': 'Node', 'phs': ['R', 'W', 'B'], 'v_base': 230.0},
+        {'id': 'ld1', 'type': 'Load', 'wiring': 'wye', 'cons': [{'node': 'nd1', 'phs': ['R', 'W', 'B']}]},
+    ]}
+    netw_2 = epj.migrate_to_v2(netw_rwb, phase_map={'R': 'A', 'W': 'B', 'B': 'C'})
+    assert netw_2['components'][1]['cons'][0]['phs'] == ['A', 'B', 'C', 'G']
+
+    with pytest.raises(ValueError):
+        epj.migrate_to_v2(netw_2)
+
+
+def _audit_problems(netw: dict) -> list:
+    return epj.audit(epj.EJson(netw))['wiring']['problems']
+
+
+def test_audit_wiring():
+    def netw(*elems):
+        return {'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': ['A', 'B', 'C', 'N', 'G'], 'v_base': 230.0},
+            {'id': 'nd2', 'type': 'Node', 'phs': ['A', 'B', 'C', 'N', 'G'], 'v_base': 230.0},
+            *elems,
+        ]}
+
+    def load(phs, wiring='wye', n=3):
+        return {'id': 'ld1', 'type': 'Load', 'wiring': wiring, 's': [[1.0, 0.0]] * n,
+                'cons': [{'node': 'nd1', 'phs': phs}]}
+
+    assert _audit_problems(netw(load(['A', 'B', 'C', 'N']))) == []
+    assert _audit_problems(netw(load(['N', 'G'], n=1))) == []
+    assert _audit_problems(netw(load(['A', 'B'], wiring='delta', n=1))) == []
+    # An old-style wye load, without a star point, is invalid.
+    assert len(_audit_problems(netw(load(['A', 'B', 'C'], n=2)))) == 1
+    # One value per branch.
+    assert len(_audit_problems(netw(load(['A', 'B', 'C', 'G'], n=2)))) == 1
+    assert len(_audit_problems(netw(load(['A', 'B', 'C', 'N', 'G'], wiring='delta')))) == 1
+    connector = {'id': 'c1', 'type': 'Connector',
+                 'cons': [{'node': 'nd1', 'phs': ['A', 'B']}, {'node': 'nd2', 'phs': ['A']}]}
+    assert len(_audit_problems(netw(connector))) == 1
+    tx = {'id': 'tx1', 'type': 'Transformer', 'vector_group': 'Dny11', 'nom_turns_ratio': [1.0, 0.0],
+          'v_winding_base': [230, 230], 'z_s': [0.0, 0.01],
+          'cons': [{'node': 'nd1', 'phs': ['A', 'B', 'C']}, {'node': 'nd2', 'phs': ['A', 'B', 'C', 'G']}]}
+    assert len(_audit_problems(netw(tx))) == 1
+
+
+def test_coalesce_connectors():
+    abcng = ['A', 'B', 'C', 'N', 'G']
+    netw = epj.EJson({'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
+        {'id': 'nd1', 'type': 'Node', 'phs': abcng, 'v_base': 230.0},
+        {'id': 'nd2', 'type': 'Node', 'phs': abcng, 'v_base': 230.0},
+        {'id': 'nd3', 'type': 'Node', 'phs': abcng, 'v_base': 230.0},
+        # Joins all of nd1's and nd2's phases, so is merged.
+        {'id': 'c_whole', 'type': 'Connector',
+         'cons': [{'node': 'nd1', 'phs': ['A', 'B', 'C', 'N']}, {'node': 'nd2', 'phs': ['A', 'B', 'C', 'N']}]},
+        # Grounds nd1's neutral, so is kept.
+        {'id': 'c_ng', 'type': 'Connector', 'cons': [{'node': 'nd1', 'phs': ['N']}, {'node': 'nd1', 'phs': ['G']}]},
+        # Only joins the phases, not the neutrals, so is kept.
+        {'id': 'c_abc', 'type': 'Connector',
+         'cons': [{'node': 'nd2', 'phs': ['A', 'B', 'C']}, {'node': 'nd3', 'phs': ['A', 'B', 'C']}]},
+    ]})
+    epj.coalesce_connectors(netw)
+    assert set(x['id'] for x in netw.components('Connector')) == {'c_ng', 'c_abc'}
+    assert set(x['id'] for x in netw.components('Node')) == {'nd1', 'nd3'}
+
+
+def test_node_phases_unique():
+    # A node's phases must be distinct, but a connection can repeat them (e.g. parallel conductors).
+    def schema_errors(node_phs):
+        netw = epj.EJson({'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': node_phs, 'v_base': 230.0},
+            {'id': 'nd2', 'type': 'Node', 'phs': ['A', 'N'], 'v_base': 230.0},
+            {'id': 'ln1', 'type': 'Line', 'length': 1.0, 'z_matrix': [[[1.0, 0.0]] * 4] * 4,
+             'cons': [{'node': 'nd1', 'phs': ['A', 'A', 'N', 'N']}, {'node': 'nd2', 'phs': ['A', 'A', 'N', 'N']}]},
+        ]})
+        return epj.audit(netw)['schema_errors']['problems']
+
+    assert schema_errors(['A', 'N']) == []
+    assert len(schema_errors(['A', 'N', 'N'])) == 1
+
+
+def test_numbered_phases():
+    # Phase labels are a role letter (A, B, C, N or G), optionally followed by a number.
+    def problems(node_phs, load_phs, n=3):
+        netw = epj.EJson({'ejson_version': '2.0.0', 'voltage_type': 'lg', 'components': [
+            {'id': 'nd1', 'type': 'Node', 'phs': node_phs, 'v_base': 230.0},
+            {'id': 'ld1', 'type': 'Load', 'wiring': 'wye', 's': [[1.0, 0.0]] * n,
+             'cons': [{'node': 'nd1', 'phs': load_phs}]},
+        ]})
+        aud = epj.audit(netw)
+        return aud['schema_errors']['problems'] + aud['wiring']['problems']
+
+    abc12 = ['A1', 'B1', 'C1', 'A2', 'B2', 'C2']
+    assert problems(abc12 + ['N1', 'N2', 'G'], ['A2', 'B2', 'C2', 'N2']) == []
+    assert problems(abc12 + ['G1'], ['A1', 'B1', 'C1', 'G1']) == []
+    # A star point must be a neutral or ground.
+    assert len(problems(abc12, ['A1', 'B1', 'C1', 'A2'])) == 1
+    # Labels must start with A, B, C, N or G, followed only by digits.
+    assert len(problems(['A', 'X'], ['A', 'X'], n=1)) >= 1
+    assert len(problems(['A', 'N_1'], ['A', 'N_1'], n=1)) >= 1

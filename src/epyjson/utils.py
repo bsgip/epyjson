@@ -39,6 +39,151 @@ def c2a(c: complex) -> List[float]:
     return [float(c.real), float(c.imag)]  # Make sure we return regular float, not np.float64
 
 
+def winding_types(vector_group: str) -> List[str]:
+    '''
+    Returns the winding types of a transformer vector group, primary first: 'd', 'y' or 'z'.
+
+    Args:
+        vector_group: e.g. 'Dyn11'
+
+    Returns:
+        e.g. ['d', 'y']
+    '''
+
+    return [x for x in vector_group.lower() if x in 'dyz']
+
+
+def _con_wirings(netw: EJson, comp: dict) -> List[str | None]:
+    '''
+    Returns the wiring of each of a component's connections: 'wye', 'delta', or None if the component has no wiring
+    (e.g. a line or connector).
+    '''
+
+    n_cons = len(list(netw.connections_from(comp['id'])))
+    if comp['type'] in ('Load', 'Generator'):
+        return [comp.get('wiring')] * n_cons
+    if comp['type'] == 'Infeeder':
+        return ['wye'] * n_cons
+    if comp['type'] == 'Transformer':
+        return ['delta' if x == 'd' else 'wye' for x in winding_types(comp['vector_group'])]
+    return [None] * n_cons
+
+
+def n_branches(wiring: str, phs: Sequence[str]) -> int | None:
+    '''
+    Returns the number of branches of a wye or delta connection, or None if the connection is invalid.
+
+    Numbering the terminals from 1, wye has 2, 3 or 4 terminals, the last being the star point (a neutral, N..., or
+    ground, G...), with branches [1->2], [1->3, 2->3] or [1->4, 2->4, 3->4]; delta has 2 or 3 terminals, with branches
+    [1->2] or [1->2, 2->3, 3->1].
+
+    Args:
+        wiring: 'wye' or 'delta'
+        phs: the connection's phases
+
+    Returns:
+        The number of branches, or None.
+    '''
+
+    if wiring == 'wye':
+        return len(phs) - 1 if 2 <= len(phs) <= 4 and phs[-1][0] in 'NG' else None
+    if wiring == 'delta':
+        return {2: 1, 3: 3}.get(len(phs))
+    return None
+
+
+def migrate_to_v2(netw_dict: dict, phase_map: dict | None = None, ground_neutral_star_points: bool = True) -> dict:
+    '''
+    Migrate an e-JSON 1.x network dict to e-JSON 2.0.0. A network without an ejson_version is assumed to be 1.x.
+
+    - Phases are mapped by phase_map, if given (e.g. {'R': 'A', 'W': 'B', 'B': 'C', 'N': 'N'}), and otherwise converted
+      to upper case. G, which some 1.x consumers treated as a synonym for N, becomes N.
+    - Wye connections (of wye loads and generators, infeeders, and transformers' wye and zigzag windings) gain an
+      explicit star point, as their last phase: G, i.e. a grounded star point, as 1.x consumers assumed. If
+      ground_neutral_star_points is False, a wye connection that listed N keeps N as its star point instead.
+    - Nodes gain G in their phs where it's used (with a zero voltage, if the node has voltages).
+    - Transformers' is_grounded_p and is_grounded_s are removed, as are the deprecated z0_p and z0_s (which were never
+      defined), and ejson_version is set to 2.0.0.
+    - Lines given by the deprecated y_bus, which was ambiguously defined, can't be converted: a warning is logged for
+      each, and they need to be converted by hand (e.g. to z_matrix and y_shunt_matrix).
+
+    Args:
+        netw_dict: e-JSON 1.x network dict
+        phase_map: optional mapping from 1.x phase names to e-JSON 2.0.0 phases
+        ground_neutral_star_points: whether a wye connection that lists N gets a grounded (G) star point
+
+    Returns:
+        A new e-JSON 2.0.0 network dict.
+    '''
+
+    version = netw_dict.get('ejson_version', '1.0.0')
+    if int(version.split('.')[0]) >= 2:
+        raise ValueError(f'The network is already e-JSON version {version}')
+
+    netw_dict = copy.deepcopy(netw_dict)
+
+    def map_phs(phs):
+        phs = [phase_map[x] for x in phs] if phase_map is not None else [x.upper() for x in phs]
+        return ['N' if x == 'G' else x for x in phs]
+
+    comps = netw_dict['components']
+    for comp in comps:
+        if 'phs' in comp:
+            # A node's phases are distinct (e.g. if it listed both N and G), with their voltages, if any.
+            phs = map_phs(comp['phs'])
+            keep = [i for i, x in enumerate(phs) if x not in phs[:i]]
+            comp['phs'] = [phs[i] for i in keep]
+            if 'v' in comp:
+                comp['v'] = [comp['v'][i] for i in keep]
+        for con in comp.get('cons', []):
+            con['phs'] = map_phs(con['phs'])
+
+    nodes = {x['id']: x for x in comps if x['type'] == 'Node'}
+    for comp in comps:
+        if comp['type'] in ('Load', 'Generator'):
+            wirings = [comp.get('wiring')] * len(comp['cons'])
+        elif comp['type'] == 'Infeeder':
+            wirings = ['wye'] * len(comp['cons'])
+        elif comp['type'] == 'Transformer':
+            wirings = ['delta' if x == 'd' else 'wye' for x in winding_types(comp['vector_group'])]
+            for key in ('is_grounded_p', 'is_grounded_s', 'z0_p', 'z0_s'):
+                comp.pop(key, None)
+        else:
+            if comp['type'] == 'Line' and 'y_bus' in comp:
+                logger.warning(f'Line {comp["id"]} uses the deprecated y_bus, which has been removed; it needs to be '
+                               'converted by hand')
+            continue
+
+        for con, wiring in zip(comp['cons'], wirings):
+            if wiring != 'wye':
+                continue
+            neutrals = [x for x in con['phs'] if x[0] == 'N']
+            star = neutrals[0] if neutrals and not ground_neutral_star_points else 'G'
+            con['phs'] = [x for x in con['phs'] if x[0] not in 'NG'] + [star]
+            node = nodes.get(con['node'])
+            if node is not None and star not in node['phs']:
+                node['phs'].append(star)
+                if 'v' in node:
+                    node['v'].append([0.0, 0.0])
+
+    netw_dict['ejson_version'] = '2.0.0'
+    return netw_dict
+
+
+def _joins_whole_nodes(netw: EJson, cid: str) -> bool:
+    '''
+    Returns True iff an element's connections all list the same phases, in the same order, and cover all of the
+    connected nodes' phases (apart from ground, G..., the common ground). If so, joining its connections (e.g. by a
+    closed connector, or a zero impedance line) is equivalent to merging the nodes.
+    '''
+
+    cons = list(netw.connections_from(cid))
+    phs = [x.con['phs'] for x in cons]
+    if any(x != phs[0] for x in phs):
+        return False
+    return all({y for y in netw.component(x.cid_1)['phs'] if y[0] != 'G'} <= set(phs[0]) for x in cons)
+
+
 def user_data(comp: dict) -> dict:
     '''
     Return component's user_data, or empty dict by default.
@@ -189,6 +334,10 @@ def coalesce_connectors(
     or the component is out of service, and thereafter merging all associated
     nodes.
 
+    A live connector is only merged if its connections all list the same phases, covering all of the connected nodes'
+    phases (apart from ground, G...), so that merging the nodes is equivalent to the connector; others (e.g. a
+    connector joining a node's N to its G) are kept.
+
     Args:
         netw: eJson network
         ignore: "none", "switched", "twoterm", "switched_twoterm"
@@ -208,7 +357,8 @@ def coalesce_connectors(
             continue
 
         if is_live(comp):
-            collapse_elem(netw, comp['id'])
+            if _joins_whole_nodes(netw, comp['id']):
+                collapse_elem(netw, comp['id'])
         else:
             con_nds = [x.cid_1 for x in netw.connections_from(comp['id'])]
             netw.remove_component(comp['id'])
@@ -268,16 +418,11 @@ def is_short_circuit(comp: dict, netw: EJson) -> bool:
         netw: eJson network
 
     Returns:
-        boolean value that is true iff the line is zero impedance and connects all phases between its two nodes.
+        boolean value that is true iff the line is zero impedance and connects all phases between its two nodes (apart
+        from G, the common ground), each to the same phase.
     '''
 
-    if not is_zero_impedance(comp):
-        return False
-
-    l_phs = [con.con['phs'] for con in netw.connections_from(comp['id'])]
-    nds = [netw.component(con.cid_1) for con in netw.connections_from(comp['id'])]
-    nd_phs = [x['phs'] for x in nds]
-    return l_phs == nd_phs
+    return is_zero_impedance(comp) and _joins_whole_nodes(netw, comp['id'])
 
 
 def merge_dups(netw: EJson) -> EJson:
@@ -801,12 +946,17 @@ def make_single_phased(netw: EJson) -> EJson:
         except KeyError:
             pass
 
-    for _, _, _, con in netw.connections():
-        assert 'phs' in con
-        con['phs'] = ['A']
+    # Loads and generators all become wye, and transformers yy0, so their connections get a grounded star point.
+    for elem in elems:
+        is_wye = elem['type'] in ('Load', 'Generator', 'Infeeder', 'Transformer')
+        for con in netw.connections_from(elem['id']):
+            con.con['phs'] = ['A', 'G'] if is_wye else ['A']
+        if elem['type'] == 'Generator':
+            elem['wiring'] = 'wye'
 
+    grounded = {con.cid_1 for elem in elems for con in netw.connections_from(elem['id']) if 'G' in con.con['phs']}
     for node in nodes:
-        node['phs'] = ['A']
+        node['phs'] = ['A', 'G'] if node['id'] in grounded else ['A']
         node['v_base'] *= v_mult
 
     for inf in infs:
@@ -829,8 +979,6 @@ def make_single_phased(netw: EJson) -> EJson:
         vg = tx['vector_group']
         tx['vector_group'] = 'yy0'
         tx['n_winding_pairs'] = 1
-        tx['is_grounded_p'] = True
-        tx['is_grounded_s'] = True
         dy = [x for x in vg if x in 'dy']
         assert len(dy) == 2
         mult = [math.sqrt(3.0) if x == 'y' else 1.0 for x in dy]
@@ -922,6 +1070,9 @@ def audit(netw: EJson) -> dict:
 
     # Check for connection phasing.
     _audit_conn_phase_consistency(netw, aud)
+
+    # Check wiring rules that the schema can't enforce.
+    _audit_wiring(netw, aud)
 
     return aud
 
@@ -1037,3 +1188,40 @@ def _audit_conn_phase_consistency(netw: EJson, aud: dict):
         except KeyError:
             # This error would have been picked up earlier. Don't let it cause trouble here.
             pass
+
+
+def _audit_wiring(netw: EJson, aud: dict):
+    probs = aud.setdefault(
+        'wiring', {'description': 'Check wiring rules that the schema can\'t enforce'}
+    ).setdefault('problems', [])
+
+    def problem(cid, description):
+        probs.append({'type': 'error', 'fixed': False, 'details': {'elem_id': cid, 'description': description}})
+
+    for comp in netw.components():
+        cid = comp['id']
+        if comp['type'] == 'Node':
+            if 'v' in comp and len(comp['v']) != len(comp['phs']):
+                problem(cid, 'a node\'s v must have one value per entry of its phs')
+            continue
+
+        cons = sorted(netw.connections_from(cid), key=lambda x: x.term_idx)
+        if comp['type'] in ('Line', 'Connector') and len(set(len(x.con['phs']) for x in cons)) > 1:
+            problem(cid, 'all connections must have the same number of phases')
+
+        if comp['type'] == 'Transformer':
+            vg = comp['vector_group'].lower()
+            if any(x == 'n' and (i == 0 or vg[i - 1] not in 'yz') for i, x in enumerate(vg)):
+                problem(cid, 'an n in the vector group must follow a wye or zigzag winding')
+
+        for con, wiring in zip(cons, _con_wirings(netw, comp)):
+            if wiring is None:
+                continue
+            nbr = n_branches(wiring, con.con['phs'])
+            if nbr is None:
+                problem(cid, f'invalid {wiring} connection {con.con["phs"]}: wye needs 2 to 4 phases, the last being a '
+                             'neutral (N...) or ground (G...); delta needs 2 or 3 phases')
+            elif comp['type'] == 'Load':
+                for key in ('s', 'i', 'y'):
+                    if key in comp and len(comp[key]) != nbr:
+                        problem(cid, f'{key} must have one value per branch ({nbr})')

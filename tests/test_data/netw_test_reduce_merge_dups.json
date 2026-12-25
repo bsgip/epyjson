@@ -1,4 +1,5 @@
 {
+    "ejson_version": "2.0.0",
     "voltage_type": "ll",
     "components": [
         {
@@ -6,26 +7,29 @@
             "type": "Infeeder",
             "cons": [{
                 "node": "nd1",
-                "phs": ["A", "B", "C"]
+                "phs": ["A", "B", "C", "G"]
             }],
             "v_setpoint": 11000
         },
         {
             "id": "nd1",
             "type": "Node",
-            "phs": ["A", "B", "C"],
+            "phs": ["A", "B", "C", "G"],
             "v_base": 11000
         },
         {
             "id": "tx1_2",
             "type": "Transformer",
-            "cons": [{
-                "node": "nd1",
-                "phs": ["A", "B", "C"]
-            }, {
-                "node": "nd2",
-                "phs": ["A", "B", "C"]
-            }],
+            "cons": [
+                {
+                    "node": "nd1",
+                    "phs": ["A", "B", "C", "G"]
+                },
+                {
+                    "node": "nd2",
+                    "phs": ["A", "B", "C", "G"]
+                }
+            ],
             "n_winding_pairs": 3,
             "in_service": true,
             "vector_group": "yy0",
@@ -35,15 +39,13 @@
             "tap_range": [0, 0],
             "tap_factor": 0.025,
             "taps": [0, 0, 0],
-            "is_grounded_p": true,
-            "is_grounded_s": true,
             "z_p": [0, 0],
             "z_s": [1e-06, 0]
         },
         {
             "id": "nd2",
             "type": "Node",
-            "phs": ["A", "B", "C"],
+            "phs": ["A", "B", "C", "G"],
             "v_base": 415
         },
         {
@@ -79,7 +81,7 @@
         {
             "id": "nd3",
             "type": "Node",
-            "phs": ["A", "B", "C"],
+            "phs": ["A", "B", "C", "G"],
             "v_base": 415
         },
         {
@@ -87,7 +89,7 @@
             "type": "Load",
             "cons": [{
                 "node": "nd3",
-                "phs": ["A", "B", "C"]
+                "phs": ["A", "B", "C", "G"]
             }],
             "in_service": true,
             "wiring": "wye",

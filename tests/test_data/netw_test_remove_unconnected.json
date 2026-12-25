@@ -1,4 +1,5 @@
 {
+    "ejson_version": "2.0.0",
     "voltage_type": "ll",
     "components": [
         {
@@ -6,14 +7,14 @@
             "type": "Infeeder",
             "cons": [{
                 "node": "nd1",
-                "phs": ["A", "B", "C"]
+                "phs": ["A", "B", "C", "G"]
             }],
             "v_setpoint": 11000
         },
         {
             "id": "nd1",
             "type": "Node",
-            "phs": ["A", "B", "C"],
+            "phs": ["A", "B", "C", "G"],
             "v_base": 11000
         },
         {
