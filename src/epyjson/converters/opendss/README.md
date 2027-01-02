@@ -34,7 +34,7 @@ The converter has two parts, with different jobs:
   circuit as a single OpenDSS script, converts that script to e-JSON (with `from_opendss()`), and writes OpenDSS's
   solution, checking that everything matches. The result is a pair of files that describe the same model, so they can
   be solved by OpenDSS and by an e-JSON solver and compared exactly, with no snapshot involved. This is what the
-  opendss-reference-networks repository is made with.
+  ejson-reference-networks repository is made with.
 
 So `convert.py` answers "what is this OpenDSS circuit, as e-JSON, at its solution?", and `reference.py` answers "give
 me an OpenDSS circuit and an e-JSON network that are the same model". `reference.py` uses `convert.py`, and for a frozen
@@ -123,7 +123,7 @@ Apart from the Vsource (an infeeder, an internal node and an impedance line in e
 files and the components in the e-JSON then correspond one to one, and nothing in the conversion depends on the
 solution except the taps, which are in `nom_turns_ratio`.
 
-The opendss-reference-networks repository has reference networks made this way from the OpenDSS test cases.
+The ejson-reference-networks repository has reference networks made this way from the OpenDSS test cases.
 
 ## What's recorded in the e-JSON
 
