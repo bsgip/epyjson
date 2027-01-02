@@ -3,7 +3,7 @@ Python library for the e-JSON electricity network data format.
 
 ## Introduction
 
-[e-JSON](e-json-schema.md) is a JSON-based format for representing electricity network data. See the [schema documentation](e-json-schema.md). The `epyjson` package wraps e-JSON in a python `EJson` object that allows easy manipulation, for example retrieving network components, adding or removing components, depth first search traversal and so on.
+[e-JSON](https://github.com/bsgip/epyjson/blob/main/e-json-schema.md) is a JSON-based format for representing electricity network data. See the [schema documentation](https://github.com/bsgip/epyjson/blob/main/e-json-schema.md). The `epyjson` package wraps e-JSON in a python `EJson` object that allows easy manipulation, for example retrieving network components, adding or removing components, depth first search traversal and so on.
 
 The package consists of two modules: `ejson`, which provides the `EJson` class, and `utils`, which provides additional utilities for various manipulations.
 
@@ -13,8 +13,10 @@ On the other hand, the `utils` module provides additional non-core functionality
 
 ## Installation
 ```
-pip install .
-# or "pip install -e ." for development
+pip install epyjson
+# or, to include the OpenDSS converter's dependencies:
+pip install "epyjson[opendss]"
+# or, from a checkout, "pip install ." (or "pip install -e ." for development)
 ```
 
 ## Unit tests

@@ -23,7 +23,6 @@ classifiers = [
     "Topic :: Scientific/Engineering",
     "Topic :: File Formats :: JSON :: JSON Schema",
     "Topic :: Software Development :: Libraries :: Python Modules",
-    "Operating System :: OS Independent",
 ]
 dependencies = [
     "jsonschema",
@@ -31,6 +30,9 @@ dependencies = [
     "networkx",
     "ordered-set",
 ]
+
+[project.optional-dependencies]
+opendss = ["opendssdirect.py"]
 
 [project.urls]
 Homepage = "https://github.com/bsgip/epyjson"
