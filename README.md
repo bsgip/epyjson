@@ -52,3 +52,9 @@ ln2_3_id, node_id, con_idx, con_data = line_cons[0]
 # Apply network reduction: telescope long strings of lines together, etc.
 epyjson.reduce_network(netw)
 ```
+
+## Acknowledgement
+
+If you use this project in your work, please credit [Dan Gordon](https://github.com/dexterurbane) and link to this repository, e.g.
+
+> Gordon, D. (2027). epyjson (Version 0.3.1) [Computer software]. https://github.com/bsgip/epyjson
